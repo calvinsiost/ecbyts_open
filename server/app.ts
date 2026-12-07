@@ -40,6 +40,7 @@ import {
   extractBearerToken,
   extractSessionCookieToken,
   getAllowedMcpScopesForRole,
+  isAllowedOAuthRedirectUri,
   isProductionRuntimeEnv,
   isProductionSelfIssuableRole,
   isSelfIssuableRole,
@@ -48,10 +49,13 @@ import {
   isValidMcpPrivilegeScope,
   isValidOrganizationId,
   isValidUserRole,
+  issueOAuthEnvelopeToken,
   issueSignedToken,
   normalizeEmail,
   parseCookieHeader,
   resolveSigningKey,
+  verifyOAuthEnvelopeToken,
+  verifyPkceS256,
   verifySignedToken,
   verifySupabaseHs256Jwt,
   type McpTokenPayload,
@@ -188,6 +192,7 @@ import {
 } from '../src/domain/drDrillAndHomologationRunner.ts';
 import {
   DEFAULT_MCP_CALLER_SCOPES,
+  ECBYTS_MCP_TOOLS_CATALOG,
   MCP_PRIVILEGE_SCOPES,
   createEcbytsMcpServer,
   type McpPrivilegeScope,
@@ -3631,7 +3636,338 @@ function checkShortLinkRateLimit(
   return { allowed: true };
 }
 
-function unauthorizedMcpTokenResponse(): Response {
+const OAUTH_MCP_ALLOWED_CORS_ORIGINS: ReadonlySet<string> = new Set([
+  'https://claude.ai',
+  'https://claude.com',
+  'https://chatgpt.com',
+]);
+
+const OAUTH_DCR_CLIENT_PREFIX = 'ecbt_dcr_' as const;
+const OAUTH_CSRF_TTL_SECONDS = 600;
+const OAUTH_AUTH_CODE_TTL_SECONDS = 120;
+const OAUTH_REFRESH_TOKEN_TTL_SECONDS = 30 * 86_400;
+const OAUTH_CODE_CHALLENGE_S256_REGEX = /^[A-Za-z0-9_-]{43,128}$/;
+const OAUTH_MAX_STATE_LENGTH = 512;
+const OAUTH_MAX_CLIENT_NAME_LENGTH = 120;
+const OAUTH_MAX_REDIRECT_URIS = 8;
+
+const OAUTH_DEFAULT_SCOPES: readonly McpPrivilegeScope[] = Object.freeze([
+  'read_only',
+  'simulate_pure',
+]);
+
+const OAUTH_SCOPE_LABELS_PT_BR: Readonly<Record<McpPrivilegeScope, string>> = Object.freeze({
+  read_only: 'Leitura de projetos, catálogos normativos e consultas técnicas (somente leitura)',
+  simulate_pure: 'Execução de simulações e cálculos determinísticos sem alterar dados salvos',
+  mutate_twin: 'Criação e atualização de elementos nos projetos do seu espaço de trabalho',
+  custody_sign: 'Emissão e verificação de envelopes de custódia técnica e autodeclarações',
+});
+
+interface OAuthRegisteredClientPayload {
+  readonly clientName: string;
+  readonly redirectUris: readonly string[];
+  readonly issuedAtSec: number;
+}
+
+interface OAuthConsentCsrfPayload {
+  readonly sub: string;
+  readonly organizationId: string;
+  readonly clientId: string;
+  readonly redirectUri: string;
+  readonly codeChallenge: string;
+  readonly scopes: readonly McpPrivilegeScope[];
+  readonly issuedAtSec: number;
+  readonly expiresAtSec: number;
+}
+
+interface OAuthAuthorizationCodePayload {
+  readonly jti: string;
+  readonly clientId: string;
+  readonly redirectUri: string;
+  readonly codeChallenge: string;
+  readonly sub: string;
+  readonly organizationId: string;
+  readonly role: UserRole;
+  readonly grantedScopes: readonly McpPrivilegeScope[];
+  readonly issuedAtSec: number;
+  readonly expiresAtSec: number;
+}
+
+interface OAuthRefreshTokenPayload {
+  readonly jti: string;
+  readonly clientId: string;
+  readonly agentId: string;
+  readonly sub: string;
+  readonly organizationId: string;
+  readonly role: UserRole;
+  readonly grantedScopes: readonly McpPrivilegeScope[];
+  readonly issuedAtSec: number;
+  readonly expiresAtSec: number;
+}
+
+function buildOAuthMcpCorsHeaders(
+  request: Request,
+  options: { readonly allowWildcard: boolean; readonly methods: string },
+): Record<string, string> {
+  const rawOrigin = (request.headers.get('origin') ?? '').trim();
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Methods': options.methods,
+    'Access-Control-Allow-Headers':
+      'Authorization, Content-Type, Accept, Idempotency-Key, MCP-Protocol-Version, Mcp-Session-Id',
+    'Access-Control-Expose-Headers':
+      'WWW-Authenticate, Mcp-Session-Id, Idempotency-Key, X-Idempotency-Replay',
+    'Access-Control-Max-Age': '600',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
+  };
+  if (rawOrigin.length > 0 && OAUTH_MCP_ALLOWED_CORS_ORIGINS.has(rawOrigin)) {
+    headers['Access-Control-Allow-Origin'] = rawOrigin;
+    headers['Vary'] = 'Origin';
+  } else if (options.allowWildcard) {
+    headers['Access-Control-Allow-Origin'] = '*';
+  }
+  return headers;
+}
+
+function escapeOAuthHtmlText(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+async function readOAuthRequestParams(
+  request: Request,
+  maxBytes: number,
+): Promise<
+  | { readonly ok: true; readonly params: Readonly<Record<string, string>> }
+  | { readonly ok: false; readonly status: number; readonly error: string }
+> {
+  let bodyText: string;
+  try {
+    bodyText = await request.text();
+  } catch {
+    return { ok: false, status: 400, error: 'invalid_request' };
+  }
+  const sizeCheck = validateRequestBodySizeBytes(Buffer.byteLength(bodyText, 'utf8'), maxBytes);
+  if (!sizeCheck.ok) {
+    return { ok: false, status: sizeCheck.httpStatus, error: sizeCheck.errorCode };
+  }
+  const contentType = (request.headers.get('content-type') ?? '').toLowerCase();
+  const trimmed = bodyText.trim();
+  const isJson =
+    contentType.includes('application/json') ||
+    (!contentType.includes('application/x-www-form-urlencoded') && trimmed.startsWith('{'));
+
+  const out: Record<string, string> = {};
+  if (isJson) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(bodyText);
+    } catch {
+      return { ok: false, status: 400, error: 'invalid_request' };
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'invalid_request' };
+    }
+    for (const [key, val] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof val === 'string') {
+        out[key] = val;
+      } else if (typeof val === 'number' || typeof val === 'boolean') {
+        out[key] = String(val);
+      }
+    }
+    return { ok: true, params: out };
+  }
+
+  const formParams = new URLSearchParams(bodyText);
+  formParams.forEach((value, key) => {
+    if (!(key in out)) {
+      out[key] = value;
+    }
+  });
+  return { ok: true, params: out };
+}
+
+function parseAndVerifyRegisteredOAuthClient(
+  clientId: string,
+  serviceOrigin: string,
+): OAuthRegisteredClientPayload | null {
+  if (typeof clientId !== 'string' || !clientId.startsWith(OAUTH_DCR_CLIENT_PREFIX)) {
+    return null;
+  }
+  const signedPart = clientId.slice(OAUTH_DCR_CLIENT_PREFIX.length);
+  const verified = verifyOAuthEnvelopeToken<OAuthRegisteredClientPayload>('oauth_client', signedPart);
+  if (!verified.ok) {
+    return null;
+  }
+  const payload = verified.payload;
+  if (
+    typeof payload.clientName !== 'string' ||
+    payload.clientName.trim().length === 0 ||
+    payload.clientName.length > OAUTH_MAX_CLIENT_NAME_LENGTH ||
+    !Array.isArray(payload.redirectUris) ||
+    payload.redirectUris.length === 0 ||
+    payload.redirectUris.length > OAUTH_MAX_REDIRECT_URIS
+  ) {
+    return null;
+  }
+  for (const uri of payload.redirectUris) {
+    if (typeof uri !== 'string' || !isAllowedOAuthRedirectUri(uri, serviceOrigin)) {
+      return null;
+    }
+  }
+  return payload;
+}
+
+function parseRequestedOAuthScopes(
+  rawScope: string,
+):
+  | { readonly ok: true; readonly scopes: readonly McpPrivilegeScope[] }
+  | { readonly ok: false; readonly invalidScope: string } {
+  const trimmed = rawScope.trim();
+  if (trimmed.length === 0) {
+    return { ok: true, scopes: OAUTH_DEFAULT_SCOPES };
+  }
+  const scopes: McpPrivilegeScope[] = [];
+  const seen = new Set<McpPrivilegeScope>();
+  for (const token of trimmed.split(/\s+/)) {
+    if (token.length === 0) {
+      continue;
+    }
+    if (!isValidMcpPrivilegeScope(token)) {
+      return { ok: false, invalidScope: token };
+    }
+    if (!seen.has(token)) {
+      seen.add(token);
+      scopes.push(token);
+    }
+  }
+  return { ok: true, scopes: scopes.length > 0 ? scopes : OAUTH_DEFAULT_SCOPES };
+}
+
+function clampOAuthScopesForRole(
+  requestedScopes: readonly McpPrivilegeScope[],
+  role: UserRole,
+): readonly McpPrivilegeScope[] {
+  const allowedSet = new Set<McpPrivilegeScope>(getAllowedMcpScopesForRole(role));
+  const clamped = requestedScopes.filter((scope) => allowedSet.has(scope));
+  return clamped.length > 0 ? Object.freeze(clamped) : Object.freeze(['read_only' as const]);
+}
+
+function deriveOAuthAgentId(clientName: string): string {
+  const slug = clientName
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._:-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  const candidate = `oauth:${slug.length > 0 ? slug : 'mcp-client'}`;
+  return isValidAgentId(candidate) ? candidate : 'oauth:mcp-client';
+}
+
+function buildOAuthConsentPageHtml(params: {
+  readonly nonce: string;
+  readonly clientName: string;
+  readonly redirectUri: string;
+  readonly redirectHost: string;
+  readonly userEmail: string;
+  readonly organizationId: string;
+  readonly grantedScopes: readonly McpPrivilegeScope[];
+  readonly clientId: string;
+  readonly codeChallenge: string;
+  readonly state: string;
+  readonly csrfToken: string;
+}): string {
+  const scopeListHtml = params.grantedScopes
+    .map((scope) => {
+      const description = OAUTH_SCOPE_LABELS_PT_BR[scope];
+      return `<li><strong><code>${escapeOAuthHtmlText(scope)}</code></strong> — ${escapeOAuthHtmlText(description)}</li>`;
+    })
+    .join('');
+
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="pt-BR">',
+    '<head>',
+    '  <meta charset="utf-8" />',
+    '  <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    '  <title>Autorizar acesso MCP — Ecbyts</title>',
+    `  <style nonce="${escapeOAuthHtmlText(params.nonce)}">`,
+    '    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1220;color:#e5edf7}',
+    '    .card{width:100%;max-width:560px;background:#111b2e;border:1px solid #233352;border-radius:14px;padding:28px;box-shadow:0 18px 48px rgba(0,0,0,.35)}',
+    '    h1{margin:0 0 8px;font-size:1.35rem;color:#f8fafc}p{margin:0 0 14px;line-height:1.5;color:#cbd5e1;font-size:.95rem}',
+    '    .meta{background:#0b1324;border:1px solid #1e2d4a;border-radius:10px;padding:14px 16px;margin:16px 0;font-size:.9rem}',
+    '    .meta div{margin:6px 0}.label{color:#94a3b8;font-weight:600}',
+    '    ul{margin:10px 0 20px;padding-left:20px;line-height:1.55;font-size:.92rem}li{margin:6px 0}',
+    '    code{background:#1b2942;color:#7dd3fc;padding:2px 6px;border-radius:5px;font-size:.86rem}',
+    '    .actions{display:flex;gap:12px;margin-top:20px}',
+    '    button{flex:1;padding:12px 16px;border-radius:9px;font-size:.95rem;font-weight:600;cursor:pointer;border:1px solid transparent}',
+    '    .approve{background:#10b981;color:#052e16}.approve:hover{background:#34d399}',
+    '    .deny{background:#1e293b;color:#f8fafc;border-color:#334155}.deny:hover{background:#334155}',
+    '  </style>',
+    '</head>',
+    '<body>',
+    '  <main class="card">',
+    '    <h1>Autorizar acesso via OAuth 2.1 (MCP)</h1>',
+    `    <p>O aplicativo <strong>${escapeOAuthHtmlText(params.clientName)}</strong> solicita permissão para acessar sua conta Ecbyts por meio do servidor MCP.</p>`,
+    '    <section class="meta" aria-label="Detalhes da solicitação">',
+    `      <div><span class="label">Aplicativo:</span> ${escapeOAuthHtmlText(params.clientName)}</div>`,
+    `      <div><span class="label">Destino do redirecionamento:</span> <code>${escapeOAuthHtmlText(params.redirectHost)}</code></div>`,
+    `      <div><span class="label">Conta autenticada:</span> ${escapeOAuthHtmlText(params.userEmail)}</div>`,
+    `      <div><span class="label">Organização:</span> <code>${escapeOAuthHtmlText(params.organizationId)}</code></div>`,
+    '    </section>',
+    '    <p><strong>Permissões concedidas nesta sessão:</strong></p>',
+    `    <ul>${scopeListHtml}</ul>`,
+    '    <form method="POST" action="/oauth/authorize">',
+    '      <input type="hidden" name="response_type" value="code" />',
+    '      <input type="hidden" name="code_challenge_method" value="S256" />',
+    `      <input type="hidden" name="client_id" value="${escapeOAuthHtmlText(params.clientId)}" />`,
+    `      <input type="hidden" name="redirect_uri" value="${escapeOAuthHtmlText(params.redirectUri)}" />`,
+    `      <input type="hidden" name="code_challenge" value="${escapeOAuthHtmlText(params.codeChallenge)}" />`,
+    `      <input type="hidden" name="state" value="${escapeOAuthHtmlText(params.state)}" />`,
+    `      <input type="hidden" name="scope" value="${escapeOAuthHtmlText(params.grantedScopes.join(' '))}" />`,
+    `      <input type="hidden" name="csrf_token" value="${escapeOAuthHtmlText(params.csrfToken)}" />`,
+    '      <div class="actions">',
+    '        <button type="submit" name="decision" value="approve" class="approve">Autorizar acesso</button>',
+    '        <button type="submit" name="decision" value="deny" class="deny">Negar</button>',
+    '      </div>',
+    '    </form>',
+    '  </main>',
+    '</body>',
+    '</html>',
+  ].join('\n');
+}
+
+function unauthorizedMcpTokenResponse(
+  origin: string,
+  pathname: string,
+  rawBearer?: string | null,
+  extraHeaders?: Readonly<Record<string, string>>,
+): Response {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const resourceSuffix = pathname === '/mcp' ? '/mcp' : '/api/mcp';
+  const resourceMetadataUrl = `${normalizedOrigin}/.well-known/oauth-protected-resource${resourceSuffix}`;
+  const wwwAuthenticate = `Bearer realm="ecbyts-mcp", resource_metadata="${resourceMetadataUrl}"`;
+
+  if (typeof rawBearer === 'string' && rawBearer.startsWith('ecb_live_')) {
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'legacy_ecb_live_key_retired',
+        message:
+          'Legacy ecb_live_* keys are retired in ecbyts-zero. Authenticate via OAuth 2.1 at /mcp or mint a scoped token at POST /api/auth/mcp-token.',
+        oauth_protected_resource: resourceMetadataUrl,
+      },
+      401,
+      {
+        'WWW-Authenticate': wwwAuthenticate,
+        ...extraHeaders,
+      },
+    );
+  }
+
   return jsonResponse(
     {
       jsonrpc: '2.0',
@@ -3639,11 +3975,225 @@ function unauthorizedMcpTokenResponse(): Response {
       error: {
         code: -32001,
         message: 'Invalid or expired Bearer token',
-        data: { errorCode: 'UNAUTHORIZED_MCP_TOKEN' },
+        data: {
+          errorCode: 'UNAUTHORIZED_MCP_TOKEN',
+          resource_metadata: resourceMetadataUrl,
+        },
       },
     },
     401,
+    {
+      'WWW-Authenticate': wwwAuthenticate,
+      ...extraHeaders,
+    },
   );
+}
+
+async function handleMcpJsonRpcPost(
+  request: Request,
+  db: ZeroDatabase,
+  memState: ServerRuntimeMemoryState,
+  scopedDb: ScopedDatabase,
+  origin: string,
+  pathname: string,
+  options: { readonly requireAuth: boolean },
+): Promise<Response> {
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+    allowWildcard: false,
+    methods: 'POST, OPTIONS',
+  });
+  const rawAuthHeader = request.headers.get('authorization');
+  let effectiveScopes: readonly McpPrivilegeScope[] = DEFAULT_MCP_CALLER_SCOPES;
+  let agentId = 'anonymous-readonly-agent';
+  let actorEmail: string | undefined;
+  let organizationId: string = PUBLIC_DEMO_MCP_ORG_ID;
+
+  if (rawAuthHeader === null && options.requireAuth) {
+    const resourceMetadataUrl = `${normalizedOrigin}/.well-known/oauth-protected-resource/mcp`;
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'unauthorized_mcp_oauth_required',
+        resource_metadata: resourceMetadataUrl,
+      },
+      401,
+      {
+        'WWW-Authenticate': `Bearer realm="ecbyts-mcp", resource_metadata="${resourceMetadataUrl}"`,
+        ...corsHeaders,
+      },
+    );
+  }
+
+  if (rawAuthHeader !== null) {
+    const bearerToken = extractBearerToken(request);
+    if (bearerToken === null) {
+      return unauthorizedMcpTokenResponse(
+        normalizedOrigin,
+        pathname,
+        rawAuthHeader.trim(),
+        corsHeaders,
+      );
+    }
+    if (bearerToken.startsWith('ecb_live_')) {
+      return unauthorizedMcpTokenResponse(normalizedOrigin, pathname, bearerToken, corsHeaders);
+    }
+    const verified = verifySignedToken(bearerToken);
+    if (!verified.ok) {
+      return unauthorizedMcpTokenResponse(normalizedOrigin, pathname, bearerToken, corsHeaders);
+    }
+    if (verified.payload.kind === 'mcp_token') {
+      const tokenKey = deriveMcpTokenKey(verified.payload, bearerToken);
+      if (memState.revokedMcpTokenKeys.has(tokenKey)) {
+        return unauthorizedMcpTokenResponse(normalizedOrigin, pathname, bearerToken, corsHeaders);
+      }
+      if (typeof db?.isServerlessMcpTokenRevoked === 'function') {
+        const isRevokedInDb = await db
+          .isServerlessMcpTokenRevoked(tokenKey)
+          .catch(() => false);
+        if (isRevokedInDb) {
+          memState.revokedMcpTokenKeys.add(tokenKey);
+          return unauthorizedMcpTokenResponse(normalizedOrigin, pathname, bearerToken, corsHeaders);
+        }
+      }
+      effectiveScopes = verified.payload.grantedScopes;
+      agentId = verified.payload.agentId;
+      actorEmail = verified.payload.issuedByEmail;
+      organizationId = verified.payload.organizationId;
+    } else {
+      if (!(await isUserSessionActiveAsync(verified.payload, db, memState))) {
+        return unauthorizedMcpTokenResponse(normalizedOrigin, pathname, bearerToken, corsHeaders);
+      }
+      effectiveScopes = getAllowedMcpScopesForRole(verified.payload.role);
+      agentId = verified.payload.sub;
+      actorEmail = verified.payload.sub;
+      organizationId = verified.payload.organizationId;
+    }
+  }
+
+  let payload: unknown;
+  try {
+    const bodyText = await request.text();
+    const sizeCheck = validateRequestBodySizeBytes(
+      Buffer.byteLength(bodyText, 'utf8'),
+      DEFAULT_MAX_JSON_BODY_BYTES,
+    );
+    if (!sizeCheck.ok) {
+      return jsonResponse({ ok: false, error: sizeCheck.errorCode }, sizeCheck.httpStatus, corsHeaders);
+    }
+    payload = JSON.parse(bodyText);
+  } catch {
+    return jsonResponse(
+      { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } },
+      400,
+      corsHeaders,
+    );
+  }
+
+  const rawIdempotencyKey = request.headers.get('idempotency-key')?.trim() ?? '';
+  if (rawIdempotencyKey.length > 256) {
+    return jsonResponse(
+      {
+        jsonrpc: '2.0',
+        id: null,
+        error: {
+          code: -32600,
+          message: 'Invalid Idempotency-Key header: maximum length is 256 characters.',
+          data: { errorCode: 'INVALID_IDEMPOTENCY_KEY' },
+        },
+      },
+      400,
+      corsHeaders,
+    );
+  }
+
+  const idempotencyCacheKey =
+    rawIdempotencyKey.length > 0
+      ? `${organizationId}::${agentId}::${effectiveScopes.join(',')}::${rawIdempotencyKey}`
+      : null;
+
+  if (idempotencyCacheKey !== null) {
+    const cached =
+      typeof scopedDb?.getMcpIdempotencyReply === 'function'
+        ? await scopedDb.getMcpIdempotencyReply(idempotencyCacheKey, organizationId)
+        : (MCP_IDEMPOTENCY_CACHE.get(idempotencyCacheKey) ?? null);
+    if (cached !== null) {
+      return new Response(cached.bodyText, {
+        status: cached.status,
+        headers: withSecurityHeaders({
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'Idempotency-Key': rawIdempotencyKey,
+          'X-Idempotency-Replay': 'true',
+          ...corsHeaders,
+        }),
+      });
+    }
+  }
+
+  const { server: tenantMcpServer, dbProjectIds } = await resolveTenantMcpServerForOrg(
+    organizationId,
+    scopedDb,
+  );
+  const beforeDigests = new Map<string, string>();
+  if (
+    organizationId !== PUBLIC_DEMO_MCP_ORG_ID &&
+    dbProjectIds.size > 0 &&
+    effectiveScopes.includes('mutate_twin')
+  ) {
+    for (const pid of dbProjectIds) {
+      const snap = tenantMcpServer.getTwinSnapshot(pid);
+      if (snap !== undefined) {
+        beforeDigests.set(pid, JSON.stringify(snap));
+      }
+    }
+  }
+  const rpcReply = await tenantMcpServer.handleRequest(payload, {
+    agentId,
+    grantedScopes: effectiveScopes,
+  });
+  if (beforeDigests.size > 0 && typeof scopedDb?.saveProject === 'function') {
+    for (const [pid, beforeJson] of beforeDigests.entries()) {
+      const afterSnap = tenantMcpServer.getTwinSnapshot(pid);
+      if (afterSnap !== undefined && JSON.stringify(afterSnap) !== beforeJson) {
+        await scopedDb.saveProject(afterSnap, actorEmail ?? agentId, organizationId);
+      }
+    }
+  }
+  const bodyText = JSON.stringify(rpcReply);
+
+  if (idempotencyCacheKey !== null) {
+    if (typeof scopedDb?.saveMcpIdempotencyReply === 'function') {
+      await scopedDb.saveMcpIdempotencyReply(
+        idempotencyCacheKey,
+        agentId,
+        200,
+        bodyText,
+        organizationId,
+      );
+    } else {
+      storeIdempotentReply(idempotencyCacheKey, { status: 200, bodyText });
+    }
+    return new Response(bodyText, {
+      status: 200,
+      headers: withSecurityHeaders({
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Idempotency-Key': rawIdempotencyKey,
+        'X-Idempotency-Replay': 'false',
+        ...corsHeaders,
+      }),
+    });
+  }
+
+  return new Response(bodyText, {
+    status: 200,
+    headers: withSecurityHeaders({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...corsHeaders,
+    }),
+  });
 }
 
 function buildEcbtV2JsonSchema(origin: string): Readonly<Record<string, unknown>> {
@@ -3776,7 +4326,17 @@ function resolveSsrDigestGroupKey(html: string): string | null {
   const surface = (surfaceMatch[1] ?? '').trim();
   if (surface === 'home') return 'landing';
   if (surface === 'faq') return 'faq';
-  if (surface === 'docs' || surface === 'api_docs' || surface === 'references') return 'docs';
+  if (
+    surface === 'docs' ||
+    surface === 'api_docs' ||
+    surface === 'references' ||
+    surface === 'docs_hub' ||
+    surface === 'docs_references' ||
+    surface === 'docs_api' ||
+    surface.startsWith('docs_')
+  ) {
+    return 'docs';
+  }
   if (surface === 'news' || surface.startsWith('news_')) return 'news';
   if (surface === 'consultoria') return 'consultoria';
   if (surface === 'verify_stamp') return 'verify_stamp';
@@ -3800,6 +4360,8 @@ function ensureLazySsrDigestGroup(groupKey: string | null): void {
       break;
     case 'docs':
       registerTrustedTemplateDigests(renderDocsHubHtml(fixedOrigin, 'pt-BR'));
+      registerTrustedTemplateDigests(renderReferencesHtml(fixedOrigin, 'pt-BR'));
+      registerTrustedTemplateDigests(renderApiDocsHtml(fixedOrigin, 'pt-BR'));
       break;
     case 'news':
       registerTrustedTemplateDigests(renderNewsIndexHtml(fixedOrigin, 'pt-BR'));
@@ -4516,6 +5078,1011 @@ async function handleApiRequestCore(
     }
   }
 
+  if (
+    method === 'OPTIONS' &&
+    (pathname === '/mcp' ||
+      pathname === '/api/mcp' ||
+      pathname.startsWith('/.well-known/oauth-') ||
+      pathname.startsWith('/oauth/'))
+  ) {
+    const isDiscovery = pathname.startsWith('/.well-known/oauth-');
+    const allowedMethods = isDiscovery
+      ? 'GET, HEAD, OPTIONS'
+      : pathname === '/oauth/authorize'
+        ? 'GET, POST, OPTIONS'
+        : 'POST, OPTIONS';
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: isDiscovery,
+      methods: allowedMethods,
+    });
+    return new Response(null, {
+      status: 204,
+      headers: withSecurityHeaders({
+        'Cache-Control': 'no-store',
+        ...corsHeaders,
+      }),
+    });
+  }
+
+  if (method === 'GET' && (pathname === '/mcp' || pathname === '/api/mcp')) {
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: false,
+      methods: 'POST, OPTIONS',
+    });
+    return jsonResponse(
+      {
+        ok: false,
+        error: 'method_not_allowed',
+        message: 'MCP Streamable HTTP endpoint accepts POST JSON-RPC 2.0 requests only.',
+      },
+      405,
+      {
+        Allow: 'POST, OPTIONS',
+        ...corsHeaders,
+      },
+    );
+  }
+
+  if (method === 'POST' && pathname === '/mcp') {
+    return handleMcpJsonRpcPost(request, db, memState, scopedDb, url.origin, pathname, {
+      requireAuth: true,
+    });
+  }
+
+  if (
+    method === 'GET' &&
+    (pathname === '/.well-known/oauth-protected-resource' ||
+      pathname === '/.well-known/oauth-protected-resource/mcp' ||
+      pathname === '/.well-known/oauth-protected-resource/api/mcp')
+  ) {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const resourcePath =
+      pathname === '/.well-known/oauth-protected-resource/api/mcp' ? '/api/mcp' : '/mcp';
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: true,
+      methods: 'GET, HEAD, OPTIONS',
+    });
+    const varyHeader =
+      corsHeaders['Vary'] !== undefined ? `${corsHeaders['Vary']}, Accept-Encoding` : 'Accept-Encoding';
+    return jsonResponse(
+      {
+        resource: `${normalizedOrigin}${resourcePath}`,
+        authorization_servers: [normalizedOrigin],
+        bearer_methods_supported: ['header'],
+        scopes_supported: [...MCP_PRIVILEGE_SCOPES],
+        resource_name: 'Ecbyts MCP Server',
+        resource_documentation: `${normalizedOrigin}/docs#solvers-e-dados`,
+      },
+      200,
+      {
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+        ...corsHeaders,
+        Vary: varyHeader,
+      },
+    );
+  }
+
+  if (method === 'GET' && pathname === '/.well-known/oauth-authorization-server') {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: true,
+      methods: 'GET, HEAD, OPTIONS',
+    });
+    const varyHeader =
+      corsHeaders['Vary'] !== undefined ? `${corsHeaders['Vary']}, Accept-Encoding` : 'Accept-Encoding';
+    return jsonResponse(
+      {
+        issuer: normalizedOrigin,
+        authorization_endpoint: `${normalizedOrigin}/oauth/authorize`,
+        token_endpoint: `${normalizedOrigin}/oauth/token`,
+        registration_endpoint: `${normalizedOrigin}/oauth/register`,
+        revocation_endpoint: `${normalizedOrigin}/api/auth/mcp-token/revoke`,
+        response_types_supported: ['code'],
+        grant_types_supported: ['authorization_code', 'refresh_token'],
+        token_endpoint_auth_methods_supported: ['none', 'client_secret_post'],
+        code_challenge_methods_supported: ['S256'],
+        scopes_supported: [...MCP_PRIVILEGE_SCOPES],
+      },
+      200,
+      {
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+        ...corsHeaders,
+        Vary: varyHeader,
+      },
+    );
+  }
+
+  if (method === 'POST' && pathname === '/oauth/register') {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: false,
+      methods: 'POST, OPTIONS',
+    });
+    const bodyRes = await readBoundedJsonObject(request, AUTH_MAX_JSON_BODY_BYTES);
+    if (!bodyRes.ok) {
+      return jsonResponse(
+        { error: 'invalid_client_metadata', error_description: bodyRes.error },
+        bodyRes.status,
+        corsHeaders,
+      );
+    }
+    const raw = bodyRes.data;
+    const rawRedirectUris = raw['redirect_uris'];
+    if (
+      !Array.isArray(rawRedirectUris) ||
+      rawRedirectUris.length === 0 ||
+      rawRedirectUris.length > OAUTH_MAX_REDIRECT_URIS
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_redirect_uri',
+          error_description: 'redirect_uris must be a non-empty array with at most 8 allowed URIs.',
+        },
+        400,
+        corsHeaders,
+      );
+    }
+    const validatedRedirectUris: string[] = [];
+    const seenUris = new Set<string>();
+    for (const candidate of rawRedirectUris) {
+      if (typeof candidate !== 'string' || !isAllowedOAuthRedirectUri(candidate, normalizedOrigin)) {
+        return jsonResponse(
+          {
+            error: 'invalid_redirect_uri',
+            error_description:
+              'One or more redirect_uris are not permitted by the Ecbyts OAuth 2.1 allowlist.',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+      if (!seenUris.has(candidate)) {
+        seenUris.add(candidate);
+        validatedRedirectUris.push(candidate);
+      }
+    }
+
+    const rawClientName = raw['client_name'];
+    if (
+      rawClientName !== undefined &&
+      (typeof rawClientName !== 'string' || rawClientName.trim().length > OAUTH_MAX_CLIENT_NAME_LENGTH)
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_client_metadata',
+          error_description: 'client_name must be a string up to 120 characters.',
+        },
+        400,
+        corsHeaders,
+      );
+    }
+    const clientName =
+      typeof rawClientName === 'string' && rawClientName.trim().length > 0
+        ? rawClientName.trim()
+        : 'MCP Client';
+
+    const rawGrantTypes = raw['grant_types'];
+    if (rawGrantTypes !== undefined) {
+      const allowedGrants = new Set(['authorization_code', 'refresh_token']);
+      if (
+        !Array.isArray(rawGrantTypes) ||
+        rawGrantTypes.length === 0 ||
+        !rawGrantTypes.every((g) => typeof g === 'string' && allowedGrants.has(g))
+      ) {
+        return jsonResponse(
+          {
+            error: 'invalid_client_metadata',
+            error_description: 'Supported grant_types are authorization_code and refresh_token.',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+    }
+
+    const rawResponseTypes = raw['response_types'];
+    if (rawResponseTypes !== undefined) {
+      if (
+        !Array.isArray(rawResponseTypes) ||
+        rawResponseTypes.length === 0 ||
+        !rawResponseTypes.every((r) => r === 'code')
+      ) {
+        return jsonResponse(
+          {
+            error: 'invalid_client_metadata',
+            error_description: 'Only response_type "code" is supported.',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+    }
+
+    const rawAuthMethod = raw['token_endpoint_auth_method'];
+    if (
+      rawAuthMethod !== undefined &&
+      rawAuthMethod !== 'none' &&
+      rawAuthMethod !== 'client_secret_post'
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_client_metadata',
+          error_description: 'Unsupported token_endpoint_auth_method.',
+        },
+        400,
+        corsHeaders,
+      );
+    }
+
+    const issuedAtSec = Math.floor(Date.now() / 1000);
+    const signedClient = issueOAuthEnvelopeToken<OAuthRegisteredClientPayload>('oauth_client', {
+      clientName,
+      redirectUris: validatedRedirectUris,
+      issuedAtSec,
+    });
+    const clientId = `${OAUTH_DCR_CLIENT_PREFIX}${signedClient}`;
+    return jsonResponse(
+      {
+        client_id: clientId,
+        client_name: clientName,
+        redirect_uris: validatedRedirectUris,
+        grant_types: ['authorization_code', 'refresh_token'],
+        response_types: ['code'],
+        token_endpoint_auth_method: 'none',
+        client_id_issued_at: issuedAtSec,
+      },
+      201,
+      {
+        'Cache-Control': 'no-store',
+        ...corsHeaders,
+      },
+    );
+  }
+
+  if (method === 'GET' && pathname === '/oauth/authorize') {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const responseType = (url.searchParams.get('response_type') ?? '').trim();
+    const clientId = (url.searchParams.get('client_id') ?? '').trim();
+    const redirectUri = (url.searchParams.get('redirect_uri') ?? '').trim();
+    const codeChallenge = (url.searchParams.get('code_challenge') ?? '').trim();
+    const codeChallengeMethod = (url.searchParams.get('code_challenge_method') ?? '').trim();
+    const state = url.searchParams.get('state') ?? '';
+    const rawScope = url.searchParams.get('scope') ?? '';
+
+    const client = parseAndVerifyRegisteredOAuthClient(clientId, normalizedOrigin);
+    if (client === null) {
+      return jsonResponse(
+        { error: 'invalid_client', error_description: 'Unknown or invalid client_id.' },
+        400,
+      );
+    }
+    if (
+      redirectUri.length === 0 ||
+      !isAllowedOAuthRedirectUri(redirectUri, normalizedOrigin) ||
+      !client.redirectUris.includes(redirectUri)
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_redirect_uri',
+          error_description: 'redirect_uri does not match registered client allowlist.',
+        },
+        400,
+      );
+    }
+    if (responseType !== 'code') {
+      return jsonResponse(
+        {
+          error: 'unsupported_response_type',
+          error_description: 'Only response_type=code is supported.',
+        },
+        400,
+      );
+    }
+    if (codeChallengeMethod !== 'S256' || !OAUTH_CODE_CHALLENGE_S256_REGEX.test(codeChallenge)) {
+      return jsonResponse(
+        {
+          error: 'invalid_request',
+          error_description:
+            'PKCE S256 is mandatory: provide code_challenge_method=S256 and a valid 43-128 char base64url code_challenge.',
+        },
+        400,
+      );
+    }
+    if (state.length > OAUTH_MAX_STATE_LENGTH) {
+      return jsonResponse(
+        { error: 'invalid_request', error_description: 'state parameter exceeds 512 characters.' },
+        400,
+      );
+    }
+    const parsedScopes = parseRequestedOAuthScopes(rawScope);
+    if (!parsedScopes.ok) {
+      return jsonResponse(
+        {
+          error: 'invalid_scope',
+          error_description: `Unsupported scope requested: ${parsedScopes.invalidScope}`,
+        },
+        400,
+      );
+    }
+
+    const session = await requireUserSessionAsync(request, db, memState);
+    if (session === null) {
+      const returnTo = `${url.pathname}${url.search}`;
+      return new Response(null, {
+        status: 302,
+        headers: withSecurityHeaders({
+          Location: `/app?auth=login&returnTo=${encodeURIComponent(returnTo)}`,
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+        }),
+      });
+    }
+
+    const grantedScopes = clampOAuthScopesForRole(parsedScopes.scopes, session.role);
+    const issuedAtSec = Math.floor(Date.now() / 1000);
+    const csrfToken = issueOAuthEnvelopeToken<OAuthConsentCsrfPayload>('oauth_csrf', {
+      sub: session.sub,
+      organizationId: session.organizationId,
+      clientId,
+      redirectUri,
+      codeChallenge,
+      scopes: grantedScopes,
+      issuedAtSec,
+      expiresAtSec: issuedAtSec + OAUTH_CSRF_TTL_SECONDS,
+    });
+    const styleNonce = randomBytes(16).toString('base64');
+    const redirectHost = new URL(redirectUri).host;
+    const html = buildOAuthConsentPageHtml({
+      nonce: styleNonce,
+      clientName: client.clientName,
+      redirectUri,
+      redirectHost,
+      userEmail: session.sub,
+      organizationId: session.organizationId,
+      grantedScopes,
+      clientId,
+      codeChallenge,
+      state,
+      csrfToken,
+    });
+    return new Response(html, {
+      status: 200,
+      headers: withSecurityHeaders({
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        Pragma: 'no-cache',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': `default-src 'self'; script-src 'none'; style-src 'nonce-${styleNonce}'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`,
+      }),
+    });
+  }
+
+  if (method === 'POST' && pathname === '/oauth/authorize') {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const session = await requireUserSessionAsync(request, db, memState);
+    if (session === null) {
+      return jsonResponse({ error: 'unauthorized' }, 401);
+    }
+
+    const bodyRes = await readOAuthRequestParams(request, AUTH_MAX_JSON_BODY_BYTES);
+    if (!bodyRes.ok) {
+      return jsonResponse({ error: bodyRes.error }, bodyRes.status);
+    }
+    const params = bodyRes.params;
+    const responseType = (params['response_type'] ?? '').trim();
+    const clientId = (params['client_id'] ?? '').trim();
+    const redirectUri = (params['redirect_uri'] ?? '').trim();
+    const codeChallenge = (params['code_challenge'] ?? '').trim();
+    const codeChallengeMethod = (params['code_challenge_method'] ?? '').trim();
+    const state = params['state'] ?? '';
+    const rawScope = params['scope'] ?? '';
+    const decision = (params['decision'] ?? '').trim().toLowerCase();
+    const rawCsrfToken = (
+      params['csrf_token'] ??
+      params['oauth_csrf'] ??
+      params['csrf'] ??
+      ''
+    ).trim();
+
+    if (responseType.length > 0 && responseType !== 'code') {
+      return jsonResponse(
+        {
+          error: 'unsupported_response_type',
+          error_description: 'Only response_type=code is supported.',
+        },
+        400,
+      );
+    }
+    if (codeChallengeMethod.length > 0 && codeChallengeMethod !== 'S256') {
+      return jsonResponse(
+        {
+          error: 'invalid_request',
+          error_description: 'PKCE code_challenge_method=S256 is mandatory.',
+        },
+        400,
+      );
+    }
+
+    const client = parseAndVerifyRegisteredOAuthClient(clientId, normalizedOrigin);
+    if (client === null) {
+      return jsonResponse(
+        { error: 'invalid_client', error_description: 'Unknown or invalid client_id.' },
+        400,
+      );
+    }
+    if (
+      redirectUri.length === 0 ||
+      !isAllowedOAuthRedirectUri(redirectUri, normalizedOrigin) ||
+      !client.redirectUris.includes(redirectUri)
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_redirect_uri',
+          error_description: 'redirect_uri does not match registered client allowlist.',
+        },
+        400,
+      );
+    }
+    if (!OAUTH_CODE_CHALLENGE_S256_REGEX.test(codeChallenge)) {
+      return jsonResponse(
+        {
+          error: 'invalid_request',
+          error_description: 'Valid PKCE S256 code_challenge is required.',
+        },
+        400,
+      );
+    }
+    if (state.length > OAUTH_MAX_STATE_LENGTH) {
+      return jsonResponse(
+        { error: 'invalid_request', error_description: 'state parameter exceeds 512 characters.' },
+        400,
+      );
+    }
+
+    const verifiedCsrf = verifyOAuthEnvelopeToken<OAuthConsentCsrfPayload>(
+      'oauth_csrf',
+      rawCsrfToken,
+    );
+    if (
+      !verifiedCsrf.ok ||
+      verifiedCsrf.payload.sub !== session.sub ||
+      verifiedCsrf.payload.organizationId !== session.organizationId ||
+      verifiedCsrf.payload.clientId !== clientId ||
+      verifiedCsrf.payload.redirectUri !== redirectUri ||
+      verifiedCsrf.payload.codeChallenge !== codeChallenge ||
+      !Array.isArray(verifiedCsrf.payload.scopes)
+    ) {
+      return jsonResponse(
+        {
+          error: 'invalid_csrf',
+          error_description: 'Consent CSRF token is missing, invalid, mismatched, or expired.',
+        },
+        403,
+      );
+    }
+
+    if (decision !== 'approve') {
+      const denyUrl = new URL(redirectUri);
+      denyUrl.searchParams.set('error', 'access_denied');
+      if (state.length > 0) {
+        denyUrl.searchParams.set('state', state);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: withSecurityHeaders({
+          Location: denyUrl.toString(),
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer',
+        }),
+      });
+    }
+
+    const csrfAllowedScopes = new Set<McpPrivilegeScope>(
+      verifiedCsrf.payload.scopes.filter((s): s is McpPrivilegeScope => isValidMcpPrivilegeScope(s)),
+    );
+    let candidateScopes: readonly McpPrivilegeScope[] = Array.from(csrfAllowedScopes);
+    if (rawScope.trim().length > 0) {
+      const parsedScopes = parseRequestedOAuthScopes(rawScope);
+      if (!parsedScopes.ok) {
+        return jsonResponse(
+          {
+            error: 'invalid_scope',
+            error_description: `Unsupported scope requested: ${parsedScopes.invalidScope}`,
+          },
+          400,
+        );
+      }
+      candidateScopes = parsedScopes.scopes.filter((s) => csrfAllowedScopes.has(s));
+    }
+    const grantedScopes = clampOAuthScopesForRole(candidateScopes, session.role);
+
+    const issuedAtSec = Math.floor(Date.now() / 1000);
+    const codeJti = `ocode-${randomBytes(12).toString('hex')}`;
+    const authCode = issueOAuthEnvelopeToken<OAuthAuthorizationCodePayload>('oauth_code', {
+      jti: codeJti,
+      clientId,
+      redirectUri,
+      codeChallenge,
+      sub: session.sub,
+      organizationId: session.organizationId,
+      role: session.role,
+      grantedScopes,
+      issuedAtSec,
+      expiresAtSec: issuedAtSec + OAUTH_AUTH_CODE_TTL_SECONDS,
+    });
+
+    const approveUrl = new URL(redirectUri);
+    approveUrl.searchParams.set('code', authCode);
+    if (state.length > 0) {
+      approveUrl.searchParams.set('state', state);
+    }
+    return new Response(null, {
+      status: 302,
+      headers: withSecurityHeaders({
+        Location: approveUrl.toString(),
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+      }),
+    });
+  }
+
+  if (method === 'POST' && pathname === '/oauth/token') {
+    const normalizedOrigin = url.origin.replace(/\/+$/, '');
+    const corsHeaders = buildOAuthMcpCorsHeaders(request, {
+      allowWildcard: false,
+      methods: 'POST, OPTIONS',
+    });
+    const tokenHeaders: Readonly<Record<string, string>> = {
+      'Cache-Control': 'no-store',
+      Pragma: 'no-cache',
+      ...corsHeaders,
+    };
+    const tokenError = (error: string, description: string, status = 400): Response =>
+      jsonResponse({ error, error_description: description }, status, tokenHeaders);
+
+    const bodyRes = await readOAuthRequestParams(request, AUTH_MAX_JSON_BODY_BYTES);
+    if (!bodyRes.ok) {
+      return tokenError('invalid_request', bodyRes.error, bodyRes.status);
+    }
+    const params = bodyRes.params;
+    const grantType = (params['grant_type'] ?? '').trim();
+
+    if (grantType === 'authorization_code') {
+      const code = (params['code'] ?? '').trim();
+      const redirectUri = (params['redirect_uri'] ?? '').trim();
+      const clientId = (params['client_id'] ?? '').trim();
+      const codeVerifier = (params['code_verifier'] ?? '').trim();
+
+      if (
+        code.length === 0 ||
+        redirectUri.length === 0 ||
+        clientId.length === 0 ||
+        codeVerifier.length === 0
+      ) {
+        return tokenError(
+          'invalid_request',
+          'code, redirect_uri, client_id, and code_verifier are required.',
+        );
+      }
+
+      const verifiedCode = verifyOAuthEnvelopeToken<OAuthAuthorizationCodePayload>(
+        'oauth_code',
+        code,
+      );
+      if (!verifiedCode.ok) {
+        return tokenError('invalid_grant', 'Authorization code is invalid or expired.');
+      }
+      const codePayload = verifiedCode.payload;
+      if (
+        typeof codePayload.jti !== 'string' ||
+        !codePayload.jti.startsWith('ocode-') ||
+        typeof codePayload.sub !== 'string' ||
+        !isValidEmail(codePayload.sub) ||
+        typeof codePayload.organizationId !== 'string' ||
+        !isValidOrganizationId(codePayload.organizationId) ||
+        !isValidUserRole(codePayload.role) ||
+        !Array.isArray(codePayload.grantedScopes)
+      ) {
+        return tokenError('invalid_grant', 'Malformed authorization code payload.');
+      }
+      if (codePayload.clientId !== clientId || codePayload.redirectUri !== redirectUri) {
+        return tokenError('invalid_grant', 'client_id or redirect_uri mismatch.');
+      }
+      const client = parseAndVerifyRegisteredOAuthClient(clientId, normalizedOrigin);
+      if (client === null || !client.redirectUris.includes(redirectUri)) {
+        return tokenError('invalid_client', 'Client registration is invalid.');
+      }
+      if (!verifyPkceS256(codeVerifier, codePayload.codeChallenge)) {
+        return tokenError('invalid_grant', 'PKCE S256 verification failed.');
+      }
+
+      const codeKey = codePayload.jti;
+      if (memState.revokedMcpTokenKeys.has(codeKey)) {
+        return tokenError('invalid_grant', 'Authorization code already used.');
+      }
+      if (typeof db?.isServerlessMcpTokenRevoked === 'function') {
+        const alreadyConsumedInDb = await db
+          .isServerlessMcpTokenRevoked(codeKey)
+          .catch(() => false);
+        if (alreadyConsumedInDb) {
+          memState.revokedMcpTokenKeys.add(codeKey);
+          return tokenError('invalid_grant', 'Authorization code already used.');
+        }
+      }
+      if (typeof db?.consumeServerlessOneTimeToken === 'function') {
+        const codeDigest = createHash('sha256')
+          .update(`oauth_code:${codeKey}`, 'utf8')
+          .digest('hex');
+        const consumedAtomically = await db
+          .consumeServerlessOneTimeToken(
+            codeDigest,
+            'oauth_pkce',
+            new Date(codePayload.expiresAtSec * 1000).toISOString(),
+          )
+          .catch(() => true);
+        if (!consumedAtomically) {
+          memState.revokedMcpTokenKeys.add(codeKey);
+          return tokenError('invalid_grant', 'Authorization code already used.');
+        }
+      }
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const nowIso = new Date(nowSec * 1000).toISOString();
+      const codeExpiresAtIso = new Date(codePayload.expiresAtSec * 1000).toISOString();
+      memState.revokedMcpTokenKeys.add(codeKey);
+      if (typeof db?.saveServerlessUserSession === 'function') {
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${codeKey}`,
+            familyId: `oauth_code:${codePayload.organizationId}`,
+            email: normalizeEmail(codePayload.sub),
+            organizationId: codePayload.organizationId,
+            role: codePayload.role,
+            refreshTokenHash: '',
+            deviceLabel: 'OAuth 2.1 Authorization Code (Consumed)',
+            ipHint: 'oauth',
+            createdAtIso: new Date(codePayload.issuedAtSec * 1000).toISOString(),
+            lastSeenIso: nowIso,
+            expiresAtIso: codeExpiresAtIso,
+            familyAbsoluteExpiresAtIso: codeExpiresAtIso,
+            rotatedAtIso: null,
+            revokedAtIso: nowIso,
+            revokedReason: 'oauth_code_consumed',
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+      }
+
+      const grantedScopes = clampOAuthScopesForRole(
+        codePayload.grantedScopes.filter((s): s is McpPrivilegeScope =>
+          isValidMcpPrivilegeScope(s),
+        ),
+        codePayload.role,
+      );
+      const agentId = deriveOAuthAgentId(client.clientName);
+      const accessJti = `mcp-${randomBytes(12).toString('hex')}`;
+      const accessExpiresAtSec = nowSec + DEFAULT_MCP_TOKEN_TTL_SECONDS;
+      const accessExpiresAtIso = new Date(accessExpiresAtSec * 1000).toISOString();
+      const accessPayload: McpTokenPayload = {
+        kind: 'mcp_token',
+        jti: accessJti,
+        agentId,
+        organizationId: codePayload.organizationId,
+        issuedByEmail: normalizeEmail(codePayload.sub),
+        grantedScopes,
+        issuedAtSec: nowSec,
+        expiresAtSec: accessExpiresAtSec,
+      };
+      const accessToken = issueSignedToken(accessPayload);
+
+      memState.mcpTokensByKey.set(accessJti, {
+        jti: accessJti,
+        agentId,
+        organizationId: codePayload.organizationId,
+        issuedByEmail: normalizeEmail(codePayload.sub),
+        grantedScopes,
+        issuedAtIso: nowIso,
+        expiresAtIso: accessExpiresAtIso,
+        revokedAtIso: null,
+        revokedReason: null,
+      });
+
+      const refreshJti = `mcpr-${randomBytes(12).toString('hex')}`;
+      const refreshExpiresAtSec = nowSec + OAUTH_REFRESH_TOKEN_TTL_SECONDS;
+      const refreshExpiresAtIso = new Date(refreshExpiresAtSec * 1000).toISOString();
+      const refreshToken = issueOAuthEnvelopeToken<OAuthRefreshTokenPayload>('oauth_refresh', {
+        jti: refreshJti,
+        clientId,
+        agentId,
+        sub: normalizeEmail(codePayload.sub),
+        organizationId: codePayload.organizationId,
+        role: codePayload.role,
+        grantedScopes,
+        issuedAtSec: nowSec,
+        expiresAtSec: refreshExpiresAtSec,
+      });
+
+      if (typeof db?.saveServerlessUserSession === 'function') {
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${accessJti}`,
+            familyId: `mcp_agent:${agentId}`,
+            email: normalizeEmail(codePayload.sub),
+            organizationId: codePayload.organizationId,
+            role: codePayload.role,
+            refreshTokenHash: '',
+            deviceLabel: `MCP Agent: ${agentId}`,
+            ipHint: 'oauth',
+            createdAtIso: nowIso,
+            lastSeenIso: nowIso,
+            expiresAtIso: accessExpiresAtIso,
+            familyAbsoluteExpiresAtIso: accessExpiresAtIso,
+            rotatedAtIso: null,
+            revokedAtIso: null,
+            revokedReason: null,
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${refreshJti}`,
+            familyId: `mcp_agent:${agentId}`,
+            email: normalizeEmail(codePayload.sub),
+            organizationId: codePayload.organizationId,
+            role: codePayload.role,
+            refreshTokenHash: '',
+            deviceLabel: `OAuth Refresh: ${agentId}`,
+            ipHint: 'oauth',
+            createdAtIso: nowIso,
+            lastSeenIso: nowIso,
+            expiresAtIso: refreshExpiresAtIso,
+            familyAbsoluteExpiresAtIso: refreshExpiresAtIso,
+            rotatedAtIso: null,
+            revokedAtIso: null,
+            revokedReason: null,
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+      }
+
+      return jsonResponse(
+        {
+          access_token: accessToken,
+          token_type: 'Bearer',
+          expires_in: DEFAULT_MCP_TOKEN_TTL_SECONDS,
+          scope: grantedScopes.join(' '),
+          refresh_token: refreshToken,
+        },
+        200,
+        tokenHeaders,
+      );
+    }
+
+    if (grantType === 'refresh_token') {
+      const rawRefreshToken = (params['refresh_token'] ?? '').trim();
+      const requestedClientId = (params['client_id'] ?? '').trim();
+      const rawScope = params['scope'] ?? '';
+
+      if (rawRefreshToken.length === 0) {
+        return tokenError('invalid_request', 'refresh_token is required.');
+      }
+      const verifiedRefresh = verifyOAuthEnvelopeToken<OAuthRefreshTokenPayload>(
+        'oauth_refresh',
+        rawRefreshToken,
+      );
+      if (!verifiedRefresh.ok) {
+        return tokenError('invalid_grant', 'Refresh token is invalid or expired.');
+      }
+      const refreshPayload = verifiedRefresh.payload;
+      if (
+        typeof refreshPayload.jti !== 'string' ||
+        !refreshPayload.jti.startsWith('mcpr-') ||
+        typeof refreshPayload.sub !== 'string' ||
+        !isValidEmail(refreshPayload.sub) ||
+        typeof refreshPayload.organizationId !== 'string' ||
+        !isValidOrganizationId(refreshPayload.organizationId) ||
+        !isValidUserRole(refreshPayload.role) ||
+        !Array.isArray(refreshPayload.grantedScopes)
+      ) {
+        return tokenError('invalid_grant', 'Malformed refresh token payload.');
+      }
+      if (requestedClientId.length > 0 && requestedClientId !== refreshPayload.clientId) {
+        return tokenError('invalid_grant', 'client_id does not match refresh token.');
+      }
+
+      const oldRefreshKey = refreshPayload.jti;
+      if (memState.revokedMcpTokenKeys.has(oldRefreshKey)) {
+        return tokenError('invalid_grant', 'Refresh token rotated or revoked.');
+      }
+      if (typeof db?.isServerlessMcpTokenRevoked === 'function') {
+        const isRevokedInDb = await db
+          .isServerlessMcpTokenRevoked(oldRefreshKey)
+          .catch(() => false);
+        if (isRevokedInDb) {
+          memState.revokedMcpTokenKeys.add(oldRefreshKey);
+          return tokenError('invalid_grant', 'Refresh token rotated or revoked.');
+        }
+      }
+      if (typeof db?.consumeServerlessOneTimeToken === 'function') {
+        const refreshDigest = createHash('sha256')
+          .update(`oauth_refresh:${oldRefreshKey}`, 'utf8')
+          .digest('hex');
+        const consumedAtomically = await db
+          .consumeServerlessOneTimeToken(
+            refreshDigest,
+            'oauth_pkce',
+            new Date(refreshPayload.expiresAtSec * 1000).toISOString(),
+          )
+          .catch(() => true);
+        if (!consumedAtomically) {
+          memState.revokedMcpTokenKeys.add(oldRefreshKey);
+          return tokenError('invalid_grant', 'Refresh token rotated or revoked.');
+        }
+      }
+
+      const originalScopes = refreshPayload.grantedScopes.filter((s): s is McpPrivilegeScope =>
+        isValidMcpPrivilegeScope(s),
+      );
+      const originalScopeSet = new Set<McpPrivilegeScope>(originalScopes);
+      let candidateScopes: readonly McpPrivilegeScope[] = originalScopes;
+      if (rawScope.trim().length > 0) {
+        const parsedScopes = parseRequestedOAuthScopes(rawScope);
+        if (!parsedScopes.ok || !parsedScopes.scopes.every((s) => originalScopeSet.has(s))) {
+          return tokenError(
+            'invalid_scope',
+            'Requested refresh scope exceeds originally granted scopes.',
+          );
+        }
+        candidateScopes = parsedScopes.scopes;
+      }
+      const effectiveScopes = clampOAuthScopesForRole(candidateScopes, refreshPayload.role);
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const nowIso = new Date(nowSec * 1000).toISOString();
+      const oldRefreshExpIso = new Date(refreshPayload.expiresAtSec * 1000).toISOString();
+      memState.revokedMcpTokenKeys.add(oldRefreshKey);
+
+      if (typeof db?.revokeServerlessMcpToken === 'function') {
+        await db
+          .revokeServerlessMcpToken({
+            jtiKey: oldRefreshKey,
+            organizationId: refreshPayload.organizationId,
+            email: normalizeEmail(refreshPayload.sub),
+            role: refreshPayload.role,
+            agentId: refreshPayload.agentId,
+            reason: 'oauth_refresh_rotated',
+            expiresAtIso: oldRefreshExpIso,
+          })
+          .catch(() => undefined);
+      } else if (typeof db?.saveServerlessUserSession === 'function') {
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${oldRefreshKey}`,
+            familyId: `mcp_agent:${refreshPayload.agentId}`,
+            email: normalizeEmail(refreshPayload.sub),
+            organizationId: refreshPayload.organizationId,
+            role: refreshPayload.role,
+            refreshTokenHash: '',
+            deviceLabel: `OAuth Refresh: ${refreshPayload.agentId}`,
+            ipHint: 'oauth',
+            createdAtIso: new Date(refreshPayload.issuedAtSec * 1000).toISOString(),
+            lastSeenIso: nowIso,
+            expiresAtIso: oldRefreshExpIso,
+            familyAbsoluteExpiresAtIso: oldRefreshExpIso,
+            rotatedAtIso: nowIso,
+            revokedAtIso: nowIso,
+            revokedReason: 'oauth_refresh_rotated',
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+      }
+
+      const agentId = isValidAgentId(refreshPayload.agentId)
+        ? refreshPayload.agentId
+        : 'oauth:mcp-client';
+      const newAccessJti = `mcp-${randomBytes(12).toString('hex')}`;
+      const newAccessExpiresAtSec = nowSec + DEFAULT_MCP_TOKEN_TTL_SECONDS;
+      const newAccessExpiresAtIso = new Date(newAccessExpiresAtSec * 1000).toISOString();
+      const newAccessToken = issueSignedToken({
+        kind: 'mcp_token',
+        jti: newAccessJti,
+        agentId,
+        organizationId: refreshPayload.organizationId,
+        issuedByEmail: normalizeEmail(refreshPayload.sub),
+        grantedScopes: effectiveScopes,
+        issuedAtSec: nowSec,
+        expiresAtSec: newAccessExpiresAtSec,
+      });
+
+      memState.mcpTokensByKey.set(newAccessJti, {
+        jti: newAccessJti,
+        agentId,
+        organizationId: refreshPayload.organizationId,
+        issuedByEmail: normalizeEmail(refreshPayload.sub),
+        grantedScopes: effectiveScopes,
+        issuedAtIso: nowIso,
+        expiresAtIso: newAccessExpiresAtIso,
+        revokedAtIso: null,
+        revokedReason: null,
+      });
+
+      const newRefreshJti = `mcpr-${randomBytes(12).toString('hex')}`;
+      const newRefreshExpiresAtSec = nowSec + OAUTH_REFRESH_TOKEN_TTL_SECONDS;
+      const newRefreshExpiresAtIso = new Date(newRefreshExpiresAtSec * 1000).toISOString();
+      const newRefreshToken = issueOAuthEnvelopeToken<OAuthRefreshTokenPayload>('oauth_refresh', {
+        jti: newRefreshJti,
+        clientId: refreshPayload.clientId,
+        agentId,
+        sub: normalizeEmail(refreshPayload.sub),
+        organizationId: refreshPayload.organizationId,
+        role: refreshPayload.role,
+        grantedScopes: effectiveScopes,
+        issuedAtSec: nowSec,
+        expiresAtSec: newRefreshExpiresAtSec,
+      });
+
+      if (typeof db?.saveServerlessUserSession === 'function') {
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${newAccessJti}`,
+            familyId: `mcp_agent:${agentId}`,
+            email: normalizeEmail(refreshPayload.sub),
+            organizationId: refreshPayload.organizationId,
+            role: refreshPayload.role,
+            refreshTokenHash: '',
+            deviceLabel: `MCP Agent: ${agentId}`,
+            ipHint: 'oauth',
+            createdAtIso: nowIso,
+            lastSeenIso: nowIso,
+            expiresAtIso: newAccessExpiresAtIso,
+            familyAbsoluteExpiresAtIso: newAccessExpiresAtIso,
+            rotatedAtIso: null,
+            revokedAtIso: null,
+            revokedReason: null,
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+        await db
+          .saveServerlessUserSession({
+            sessionId: `mcp_tok:${newRefreshJti}`,
+            familyId: `mcp_agent:${agentId}`,
+            email: normalizeEmail(refreshPayload.sub),
+            organizationId: refreshPayload.organizationId,
+            role: refreshPayload.role,
+            refreshTokenHash: '',
+            deviceLabel: `OAuth Refresh: ${agentId}`,
+            ipHint: 'oauth',
+            createdAtIso: nowIso,
+            lastSeenIso: nowIso,
+            expiresAtIso: newRefreshExpiresAtIso,
+            familyAbsoluteExpiresAtIso: newRefreshExpiresAtIso,
+            rotatedAtIso: null,
+            revokedAtIso: null,
+            revokedReason: null,
+            mfaVerifiedAtIso: null,
+          })
+          .catch(() => undefined);
+      }
+
+      return jsonResponse(
+        {
+          access_token: newAccessToken,
+          token_type: 'Bearer',
+          expires_in: DEFAULT_MCP_TOKEN_TTL_SECONDS,
+          scope: effectiveScopes.join(' '),
+          refresh_token: newRefreshToken,
+        },
+        200,
+        tokenHeaders,
+      );
+    }
+
+    return tokenError(
+      'unsupported_grant_type',
+      'Supported grant_types are authorization_code and refresh_token.',
+    );
+  }
+
   if (method === 'GET' && pathname === '/robots.txt') {
     return new Response(buildPublicRobotsTxt(url.origin), {
       status: 200,
@@ -4990,6 +6557,7 @@ async function handleApiRequestCore(
             {
               visits: number;
               demoOpens: number;
+              signupStarts: number;
               signupCompletes: number;
               firstTwinProjects: number;
               checkoutStarts: number;
@@ -5052,6 +6620,7 @@ async function handleApiRequestCore(
               bucket = {
                 visits: 0,
                 demoOpens: 0,
+                signupStarts: 0,
                 signupCompletes: 0,
                 firstTwinProjects: 0,
                 checkoutStarts: 0,
@@ -5061,31 +6630,51 @@ async function handleApiRequestCore(
             }
             if (row.eventCode === 'visit') bucket.visits += row.count;
             else if (row.eventCode === 'open_demo') bucket.demoOpens += row.count;
+            else if (row.eventCode === 'signup_start') bucket.signupStarts += row.count;
             else if (row.eventCode === 'signup_complete') bucket.signupCompletes += row.count;
             else if (row.eventCode === 'first_twin_project') bucket.firstTwinProjects += row.count;
             else if (row.eventCode === 'checkout_start') bucket.checkoutStarts += row.count;
             else if (row.eventCode === 'checkout_paid') bucket.checkoutPaid += row.count;
           }
-          const funnelByUtmSource: Record<
-            string,
-            {
-              readonly visits: number;
-              readonly demoOpens: number;
-              readonly signupCompletes: number;
-              readonly firstTwinProjects: number;
-              readonly checkoutStarts: number;
-              readonly checkoutPaid: number;
-              readonly conversionPaidPerVisitPct: number;
-            }
-          > = {};
-          for (const [key, b] of mutableBySource.entries()) {
+          type FullWindowFunnelSourceBucket = {
+            readonly utmSource: string;
+            readonly visit: number;
+            readonly signup_start: number;
+            readonly signup_complete: number;
+            readonly first_twin_project: number;
+            readonly visits: number;
+            readonly demoOpens: number;
+            readonly signupCompletes: number;
+            readonly firstTwinProjects: number;
+            readonly checkoutStarts: number;
+            readonly checkoutPaid: number;
+            readonly conversionPaidPerVisitPct: number;
+          };
+          const sortedSourceEntries = [...mutableBySource.entries()].sort((a, b) =>
+            a[0].localeCompare(b[0]),
+          );
+          const funnelByUtmSource: FullWindowFunnelSourceBucket[] = [];
+          const funnelByUtmSourceMap: Record<string, FullWindowFunnelSourceBucket> = {};
+          for (const [key, b] of sortedSourceEntries) {
             const denom = Math.max(1, b.visits);
             const conversionPaidPerVisitPct =
               b.visits > 0 ? Math.round((b.checkoutPaid / denom) * 10000) / 100 : 0;
-            funnelByUtmSource[key] = Object.freeze({
-              ...b,
+            const entry = Object.freeze({
+              utmSource: key,
+              visit: b.visits,
+              signup_start: b.signupStarts,
+              signup_complete: b.signupCompletes,
+              first_twin_project: b.firstTwinProjects,
+              visits: b.visits,
+              demoOpens: b.demoOpens,
+              signupCompletes: b.signupCompletes,
+              firstTwinProjects: b.firstTwinProjects,
+              checkoutStarts: b.checkoutStarts,
+              checkoutPaid: b.checkoutPaid,
               conversionPaidPerVisitPct,
             });
+            funnelByUtmSource.push(entry);
+            funnelByUtmSourceMap[key] = entry;
           }
           const measuredNowIso = new Date().toISOString();
           memState.lastValidTelemetryMeasuredAtIso = measuredNowIso;
@@ -5101,6 +6690,7 @@ async function handleApiRequestCore(
               api5xxErrorsCount,
               paidFunnelEventsCount,
               funnelByUtmSource: Object.freeze(funnelByUtmSource),
+              funnelByUtmSourceMap: Object.freeze(funnelByUtmSourceMap),
               frictionCounts: Object.freeze(
                 frictionMutable,
               ) as unknown as typeof baseRecentSummary.frictionCounts,
@@ -8949,7 +10539,7 @@ async function handleApiRequestCore(
   }
 
   if (method === 'GET' && pathname === '/api/health/agent-readiness') {
-    const origin = url.origin;
+    const origin = url.origin.replace(/\/+$/, '');
     const publicDemoMcp = getOrCreateTenantMcpServer(PUBLIC_DEMO_MCP_ORG_ID);
     return jsonResponse({
       ok: true,
@@ -8962,8 +10552,14 @@ async function handleApiRequestCore(
         ecbtV2Schema: `${origin}/.well-known/ecbt-v2.schema.json`,
         sitemapXml: `${origin}/sitemap.xml`,
         mcp: `${origin}/api/mcp`,
+        mcpOAuthConnector: `${origin}/mcp`,
+        oauthProtectedResource: `${origin}/.well-known/oauth-protected-resource`,
+        oauthAuthorizationServer: `${origin}/.well-known/oauth-authorization-server`,
       },
-      mcpToolCount: publicDemoMcp.tools.length,
+      oauthProtectedResourceUrl: `${origin}/.well-known/oauth-protected-resource`,
+      oauthAuthorizationServerUrl: `${origin}/.well-known/oauth-authorization-server`,
+      mcpOAuthConnectorUrl: '/mcp',
+      mcpToolCount: ECBYTS_MCP_TOOLS_CATALOG.length,
       leastPrivilegeEnforced: true,
       signedTokenAuthRequiredForElevatedScopes: true,
       idempotencyKeySupported: true,
@@ -11914,6 +13510,9 @@ async function handleApiRequestCore(
         const jti = row.sessionId.startsWith('mcp_tok:')
           ? row.sessionId.slice('mcp_tok:'.length)
           : row.sessionId;
+        if (jti.startsWith('ocode-')) {
+          continue;
+        }
         const agentId = row.familyId.startsWith('mcp_agent:')
           ? row.familyId.slice('mcp_agent:'.length)
           : row.deviceLabel.replace(/^MCP Agent:\s*/i, '');
@@ -12098,11 +13697,7 @@ async function handleApiRequestCore(
 
     if (rawToken.length > 0) {
       const verified = verifySignedToken(rawToken);
-      if (!verified.ok || verified.payload.kind !== 'mcp_token') {
-        if (rawJti.length === 0) {
-          return jsonResponse({ ok: false, error: 'invalid_mcp_token' }, 400);
-        }
-      } else {
+      if (verified.ok && verified.payload.kind === 'mcp_token') {
         if (verified.payload.organizationId !== session.organizationId) {
           return jsonResponse({ ok: false, error: 'forbidden_cross_tenant_mcp_revoke' }, 403);
         }
@@ -12112,6 +13707,28 @@ async function handleApiRequestCore(
         targetKey = deriveMcpTokenKey(verified.payload, rawToken);
         targetAgentId = verified.payload.agentId;
         targetExpiresAtIso = new Date(verified.payload.expiresAtSec * 1000).toISOString();
+      } else {
+        const verifiedRefresh = verifyOAuthEnvelopeToken<OAuthRefreshTokenPayload>(
+          'oauth_refresh',
+          rawToken,
+        );
+        if (
+          verifiedRefresh.ok &&
+          typeof verifiedRefresh.payload.jti === 'string' &&
+          verifiedRefresh.payload.jti.startsWith('mcpr-')
+        ) {
+          if (verifiedRefresh.payload.organizationId !== session.organizationId) {
+            return jsonResponse({ ok: false, error: 'forbidden_cross_tenant_mcp_revoke' }, 403);
+          }
+          if (verifiedRefresh.payload.sub !== session.sub && !canManageOrgTokens) {
+            return jsonResponse({ ok: false, error: 'forbidden_mcp_token_revoke' }, 403);
+          }
+          targetKey = verifiedRefresh.payload.jti;
+          targetAgentId = verifiedRefresh.payload.agentId;
+          targetExpiresAtIso = new Date(verifiedRefresh.payload.expiresAtSec * 1000).toISOString();
+        } else if (rawJti.length === 0) {
+          return jsonResponse({ ok: false, error: 'invalid_mcp_token' }, 400);
+        }
       }
     }
 
@@ -12178,167 +13795,8 @@ async function handleApiRequestCore(
   }
 
   if (method === 'POST' && pathname === '/api/mcp') {
-    const rawAuthHeader = request.headers.get('authorization');
-    let effectiveScopes: readonly McpPrivilegeScope[] = DEFAULT_MCP_CALLER_SCOPES;
-    let agentId = 'anonymous-readonly-agent';
-    let actorEmail: string | undefined;
-    let organizationId: string = PUBLIC_DEMO_MCP_ORG_ID;
-
-    if (rawAuthHeader !== null) {
-      const bearerToken = extractBearerToken(request);
-      if (bearerToken === null) {
-        return unauthorizedMcpTokenResponse();
-      }
-      const verified = verifySignedToken(bearerToken);
-      if (!verified.ok) {
-        return unauthorizedMcpTokenResponse();
-      }
-      if (verified.payload.kind === 'mcp_token') {
-        const tokenKey = deriveMcpTokenKey(verified.payload, bearerToken);
-        if (memState.revokedMcpTokenKeys.has(tokenKey)) {
-          return unauthorizedMcpTokenResponse();
-        }
-        if (typeof db?.isServerlessMcpTokenRevoked === 'function') {
-          const isRevokedInDb = await db
-            .isServerlessMcpTokenRevoked(tokenKey)
-            .catch(() => false);
-          if (isRevokedInDb) {
-            memState.revokedMcpTokenKeys.add(tokenKey);
-            return unauthorizedMcpTokenResponse();
-          }
-        }
-        effectiveScopes = verified.payload.grantedScopes;
-        agentId = verified.payload.agentId;
-        actorEmail = verified.payload.issuedByEmail;
-        organizationId = verified.payload.organizationId;
-      } else {
-        if (!(await isUserSessionActiveAsync(verified.payload, db, memState))) {
-          return unauthorizedMcpTokenResponse();
-        }
-        effectiveScopes = getAllowedMcpScopesForRole(verified.payload.role);
-        agentId = verified.payload.sub;
-        actorEmail = verified.payload.sub;
-        organizationId = verified.payload.organizationId;
-      }
-    }
-
-    let payload: unknown;
-    try {
-      const bodyText = await request.text();
-      const sizeCheck = validateRequestBodySizeBytes(
-        Buffer.byteLength(bodyText, 'utf8'),
-        DEFAULT_MAX_JSON_BODY_BYTES,
-      );
-      if (!sizeCheck.ok) {
-        return jsonResponse({ ok: false, error: sizeCheck.errorCode }, sizeCheck.httpStatus);
-      }
-      payload = JSON.parse(bodyText);
-    } catch {
-      return jsonResponse({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }, 400);
-    }
-
-    const rawIdempotencyKey = request.headers.get('idempotency-key')?.trim() ?? '';
-    if (rawIdempotencyKey.length > 256) {
-      return jsonResponse(
-        {
-          jsonrpc: '2.0',
-          id: null,
-          error: {
-            code: -32600,
-            message: 'Invalid Idempotency-Key header: maximum length is 256 characters.',
-            data: { errorCode: 'INVALID_IDEMPOTENCY_KEY' },
-          },
-        },
-        400,
-      );
-    }
-
-    const idempotencyCacheKey =
-      rawIdempotencyKey.length > 0
-        ? `${organizationId}::${agentId}::${effectiveScopes.join(',')}::${rawIdempotencyKey}`
-        : null;
-
-    if (idempotencyCacheKey !== null) {
-      const cached =
-        typeof scopedDb?.getMcpIdempotencyReply === 'function'
-          ? await scopedDb.getMcpIdempotencyReply(idempotencyCacheKey, organizationId)
-          : (MCP_IDEMPOTENCY_CACHE.get(idempotencyCacheKey) ?? null);
-      if (cached !== null) {
-        return new Response(cached.bodyText, {
-          status: cached.status,
-          headers: withSecurityHeaders({
-            'Content-Type': 'application/json; charset=utf-8',
-            'Cache-Control': 'no-store',
-            'Idempotency-Key': rawIdempotencyKey,
-            'X-Idempotency-Replay': 'true',
-          }),
-        });
-      }
-    }
-
-    const { server: tenantMcpServer, dbProjectIds } = await resolveTenantMcpServerForOrg(
-      organizationId,
-      scopedDb,
-    );
-    const beforeDigests = new Map<string, string>();
-    if (
-      organizationId !== PUBLIC_DEMO_MCP_ORG_ID &&
-      dbProjectIds.size > 0 &&
-      effectiveScopes.includes('mutate_twin')
-    ) {
-      for (const pid of dbProjectIds) {
-        const snap = tenantMcpServer.getTwinSnapshot(pid);
-        if (snap !== undefined) {
-          beforeDigests.set(pid, JSON.stringify(snap));
-        }
-      }
-    }
-    const rpcReply = await tenantMcpServer.handleRequest(payload, {
-      agentId,
-      grantedScopes: effectiveScopes,
-    });
-    if (
-      beforeDigests.size > 0 &&
-      typeof scopedDb?.saveProject === 'function'
-    ) {
-      for (const [pid, beforeJson] of beforeDigests.entries()) {
-        const afterSnap = tenantMcpServer.getTwinSnapshot(pid);
-        if (afterSnap !== undefined && JSON.stringify(afterSnap) !== beforeJson) {
-          await scopedDb.saveProject(afterSnap, actorEmail ?? agentId, organizationId);
-        }
-      }
-    }
-    const bodyText = JSON.stringify(rpcReply);
-
-    if (idempotencyCacheKey !== null) {
-      if (typeof scopedDb?.saveMcpIdempotencyReply === 'function') {
-        await scopedDb.saveMcpIdempotencyReply(
-          idempotencyCacheKey,
-          agentId,
-          200,
-          bodyText,
-          organizationId,
-        );
-      } else {
-        storeIdempotentReply(idempotencyCacheKey, { status: 200, bodyText });
-      }
-      return new Response(bodyText, {
-        status: 200,
-        headers: withSecurityHeaders({
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'Idempotency-Key': rawIdempotencyKey,
-          'X-Idempotency-Replay': 'false',
-        }),
-      });
-    }
-
-    return new Response(bodyText, {
-      status: 200,
-      headers: withSecurityHeaders({
-        'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-      }),
+    return handleMcpJsonRpcPost(request, db, memState, scopedDb, url.origin, pathname, {
+      requireAuth: false,
     });
   }
 
@@ -14724,6 +16182,8 @@ async function handleApiRequestCore(
     method === 'GET' &&
     !pathname.startsWith('/api/') &&
     !pathname.startsWith('/.well-known/') &&
+    !pathname.startsWith('/oauth/') &&
+    pathname !== '/mcp' &&
     !pathname.startsWith('/og/') &&
     !pathname.startsWith('/fonts/') &&
     !pathname.startsWith('/docs/templates/') &&

@@ -306,6 +306,12 @@ import {
   type ProfessionalCredentialProfile,
 } from './localPersistenceClient.ts';
 import {
+  ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL,
+  FRIEND_INVITE_WELCOME_DISMISSED_KEY,
+  parseFriendInviteFromSearch,
+  type FriendInviteSurface,
+} from '../domain/friendInviteShareEngine.ts';
+import {
   writeSavedProjectSnapshotSync,
   type WorkspaceSaveStatus,
 } from './localSnapshotSyncReader.ts';
@@ -337,6 +343,18 @@ function prefetchAuthLoginModalChunk(): void {
 const LazyMessengerLean4AuditCard = lazy(() =>
   import('./MessengerLean4AuditCard.tsx').then((m) => ({
     default: m.MessengerLean4AuditCard,
+  })),
+);
+
+const LazyInviteFriendModal = lazy(() =>
+  import('./InviteFriendModal.tsx').then((m) => ({
+    default: m.InviteFriendModal,
+  })),
+);
+
+const LazyExpandableIso14021SealCard = lazy(() =>
+  import('./ExpandableIso14021SealCard.tsx').then((m) => ({
+    default: m.ExpandableIso14021SealCard,
   })),
 );
 
@@ -396,6 +414,7 @@ function deriveDefaultDisplayNameFromEmail(email?: string | null): string {
 
 export type UnifiedShellViewId =
   | 'chats'
+  | 'seals'
   | 'channels'
   | 'governance'
   | 'etl'
@@ -407,6 +426,7 @@ export type UnifiedShellViewId =
 
 const VALID_UNIFIED_VIEWS: ReadonlySet<string> = new Set([
   'chats',
+  'seals',
   'channels',
   'governance',
   'etl',
@@ -1115,6 +1135,12 @@ function resolveInitialShellView(
   if (cleanInitial === 'courses') {
     return 'account';
   }
+  if (cleanInitial === 'seals' || cleanInitial === 'selos' || cleanInitial === 'seal') {
+    return 'seals';
+  }
+  if (cleanInitial === 'chat') {
+    return 'chats';
+  }
   if (cleanInitial.length > 0 && VALID_UNIFIED_VIEWS.has(cleanInitial)) {
     return cleanInitial as UnifiedShellViewId;
   }
@@ -1124,6 +1150,8 @@ function resolveInitialShellView(
     if (qChan.length > 0) return 'channels';
     const qView = params.get('view')?.trim().toLowerCase() ?? '';
     if (qView === 'courses') return 'account';
+    if (qView === 'seals' || qView === 'selos' || qView === 'seal') return 'seals';
+    if (qView === 'chat') return 'chats';
     if (VALID_UNIFIED_VIEWS.has(qView)) return qView as UnifiedShellViewId;
   } catch {
     // ignore non-browser test runtime
@@ -1481,11 +1509,17 @@ export function EcbytsWebMessengerShell({
       const parsed = parseWorkspacePanelLayoutJson(savedRaw, vw);
       if (!savedRaw && vw > 768) {
         const search = globalThis.location?.search ?? '';
+        const hasProjectInviteParam =
+          /[?&]invite=/i.test(search) && !/[?&]invite=friend(?:&|$)/i.test(search);
         const keepListExpanded =
-          /[?&](?:invite|channel)=/i.test(search) ||
+          /[?&]channel=/i.test(search) ||
+          hasProjectInviteParam ||
           Boolean(
             initialView &&
               initialView !== 'chats' &&
+              initialView !== 'chat' &&
+              initialView !== 'seals' &&
+              initialView !== 'selos' &&
               initialView !== 'account' &&
               initialView !== 'prizes',
           );
@@ -1905,7 +1939,20 @@ export function EcbytsWebMessengerShell({
     communitySupportsTotalCents: 0,
     recentCommunitySupports: [],
   });
-  const [communitySupportOpen, setCommunitySupportOpen] = useState<boolean>(true);
+  const [communitySupportOpen, setCommunitySupportOpen] = useState<boolean>(() => {
+    try {
+      const search = globalThis.location?.search ?? '';
+      if (!search) return false;
+      const item = new URLSearchParams(search).get('item')?.trim().toLowerCase() ?? '';
+      return (
+        item === 'community_coffee_support' ||
+        item === 'community_coffee_pix' ||
+        item === 'community_coffee_card'
+      );
+    } catch {
+      return false;
+    }
+  });
   const [communityRecipientInput, setCommunityRecipientInput] =
     useState<string>('@comunidade-ecbyts');
   const [communityNoteInput, setCommunityNoteInput] = useState<string>('');
@@ -2195,6 +2242,30 @@ export function EcbytsWebMessengerShell({
   });
   const [hudPointDrawerOpen, setHudPointDrawerOpen] = useState<boolean>(false);
   const [hudChatDrawerOpen, setHudChatDrawerOpen] = useState<boolean>(false);
+  const [inviteFriendOpen, setInviteFriendOpen] = useState<boolean>(false);
+  const [inviteFriendSurface, setInviteFriendSurface] = useState<FriendInviteSurface>('topbar');
+  const [sealsLiveCardExpanded, setSealsLiveCardExpanded] = useState<boolean>(true);
+  const [sealsHubSection, setSealsHubSection] = useState<'iso_card' | 'hierarchy' | null>(null);
+  const [friendInviteWelcomeDismissed, setFriendInviteWelcomeDismissed] = useState<boolean>(() => {
+    try {
+      return globalThis.sessionStorage?.getItem(FRIEND_INVITE_WELCOME_DISMISSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const friendInviteArrival = useMemo(() => {
+    try {
+      return parseFriendInviteFromSearch(globalThis.location?.search ?? '', locale);
+    } catch {
+      return parseFriendInviteFromSearch('', locale);
+    }
+  }, [locale]);
+
+  function openInviteFriendModal(surface: FriendInviteSurface): void {
+    closeAllShellMenus();
+    setInviteFriendSurface(surface);
+    setInviteFriendOpen(true);
+  }
   const [explicit3dCalloutElementId, setExplicit3dCalloutElementId] = useState<string | null>(null);
   const [govAccordion, setGovAccordion] = useState<
     RaciPanelAccordionId | 'permits' | 'pdca_routes_mtr' | null
@@ -2432,8 +2503,25 @@ export function EcbytsWebMessengerShell({
 
   // Column 4: Right-Side Scientific Inspector (Multi-View XY/XZ/YZ/Voxels/WebGL, Aerial, Wind Rose, 4D, DRE, Plugins)
   const [sideEditorOpen, setSideEditorOpen] = useState<boolean>(() => {
-    if (initialView?.trim().toLowerCase() === 'lean4') {
+    const cleanInit = initialView?.trim().toLowerCase() ?? '';
+    if (cleanInit === 'lean4') {
       return true;
+    }
+    let qView = '';
+    try {
+      qView =
+        new URLSearchParams(globalThis.location?.search ?? '')
+          .get('view')
+          ?.trim()
+          .toLowerCase() ?? '';
+    } catch {
+      qView = '';
+    }
+    if (cleanInit === 'chat' || qView === 'chat') {
+      return false;
+    }
+    if (resolveInitialShellView(initialView, initialChannelSlug) !== 'chats') {
+      return false;
     }
     const vw = typeof globalThis.innerWidth === 'number' ? globalThis.innerWidth : 1440;
     if (vw <= 768) {
@@ -2611,10 +2699,24 @@ export function EcbytsWebMessengerShell({
     });
   }
 
+  function handleOpenPrimaryChat(): void {
+    closeAllShellMenus();
+    setActiveShellView('chats');
+    setSideEditorOpen(false);
+    setHudPointDrawerOpen(false);
+    setHudChatDrawerOpen(false);
+    setMobilePane('chat');
+    if (!panelLayout.leftSidebarCollapsed) {
+      updatePanelLayout({ leftSidebarCollapsed: true });
+    }
+    syncShellViewUrlParam(null);
+  }
+
   function switchShellView(nextView: UnifiedShellViewId, targetMobilePane?: 'list' | 'chat'): void {
     setActiveShellView(nextView);
     const keepSingleColumnWorkspace =
       nextView === 'chats' ||
+      nextView === 'seals' ||
       nextView === 'account' ||
       nextView === 'prizes' ||
       nextView === 'governance' ||
@@ -3972,7 +4074,9 @@ export function EcbytsWebMessengerShell({
   }, [sideEditorOpen, sideEditorTab, plainProjectTitle, effectiveActiveSnapshot, boundRtAccount]);
 
   const rawSnapshotSha256 = useMemo(() => {
-    if (!sideEditorOpen && activeShellView !== 'account') return '0'.repeat(64);
+    if (!sideEditorOpen && activeShellView !== 'account' && activeShellView !== 'seals') {
+      return '0'.repeat(64);
+    }
     return workingSha;
   }, [sideEditorOpen, activeShellView, workingSha]);
 
@@ -7710,11 +7814,17 @@ export function EcbytsWebMessengerShell({
             <button
               type="button"
               class={
-                isCanvasHudStage && panelLayout.leftSidebarCollapsed
-                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
-                  : 'ecbt-topbar-nav-btn'
+                isCanvasHudStage && panelLayout.leftSidebarCollapsed && !hudChatDrawerOpen
+                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core ecbt-topbar-nav-btn-active'
+                  : 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core'
               }
               data-ecbyts-topbar-nav="map3d"
+              data-ecbyts-primary-tool="map3d"
+              aria-current={
+                isCanvasHudStage && panelLayout.leftSidebarCollapsed && !hudChatDrawerOpen
+                  ? 'page'
+                  : undefined
+              }
               onClick={() => {
                 closeAllShellMenus();
                 syncShellViewUrlParam(null);
@@ -7723,6 +7833,7 @@ export function EcbytsWebMessengerShell({
                 setSideEditorTab('map3d');
                 setInspectorViewMode('webgl3d');
                 setHudPointDrawerOpen(false);
+                setHudChatDrawerOpen(false);
                 updatePanelLayout({ leftSidebarCollapsed: true });
                 onEnsure3dActive();
                 globalThis.requestAnimationFrame?.(() => {
@@ -7736,9 +7847,54 @@ export function EcbytsWebMessengerShell({
             <button
               type="button"
               class={
+                (activeShellView === 'chats' && !sideEditorOpen) ||
+                (isCanvasHudStage && hudChatDrawerOpen)
+                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core ecbt-topbar-nav-btn-featured ecbt-topbar-nav-btn-active'
+                  : 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core ecbt-topbar-nav-btn-featured'
+              }
+              data-ecbyts-topbar-nav="chat"
+              data-ecbyts-primary-tool="chat"
+              aria-current={activeShellView === 'chats' && !sideEditorOpen ? 'page' : undefined}
+              title={
+                isIntlEnglishUi
+                  ? 'Team Chat & Ecby Local AI (Free)'
+                  : 'Chat da equipe + Assistente Ecby IA Local (R$ 0)'
+              }
+              onClick={() => handleOpenPrimaryChat()}
+            >
+              <TechnicalIcon name="threads" size={14} />
+              <span>{uiCopy.topbarChat}</span>
+              <span class="ecbt-topbar-nav-hint">{uiCopy.topbarChatHint}</span>
+            </button>
+            <button
+              type="button"
+              class={
+                activeShellView === 'seals'
+                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core ecbt-topbar-nav-btn-featured ecbt-topbar-nav-btn-active'
+                  : 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-core ecbt-topbar-nav-btn-featured'
+              }
+              data-ecbyts-topbar-nav="seals"
+              data-ecbyts-primary-tool="seals"
+              aria-current={activeShellView === 'seals' ? 'page' : undefined}
+              title={
+                isIntlEnglishUi
+                  ? 'Verifiable ISO 14021 QR Seals (20 free seals, Guests pay $0)'
+                  : 'Central de Selos ISO 14021 / QR (20 selos grátis · Convidados R$ 0,00)'
+              }
+              onClick={() => switchShellView('seals', 'chat')}
+            >
+              <TechnicalIcon name="shieldCheck" size={14} />
+              <span>{uiCopy.topbarSeals}</span>
+              <span class="ecbt-topbar-nav-hint">{uiCopy.topbarSealsHint}</span>
+            </button>
+            <span class="ecbt-topbar-sep" aria-hidden="true" />
+            <button
+              type="button"
+              class={
                 activeShellView === 'chats' &&
                 !panelLayout.leftSidebarCollapsed &&
-                !(sideEditorOpen && (sideEditorTab === 'solvers_lean4' || sideEditorTab === 'dre_valuation'))
+                sideEditorOpen &&
+                sideEditorTab === 'map3d'
                   ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
                   : 'ecbt-topbar-nav-btn'
               }
@@ -7763,42 +7919,8 @@ export function EcbytsWebMessengerShell({
                 }
               }}
             >
-              <TechnicalIcon name="threads" size={14} />
+              <TechnicalIcon name="library" size={14} />
               <span>{uiCopy.topbarProjects}</span>
-            </button>
-            <button
-              type="button"
-              class={
-                activeShellView === 'etl'
-                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
-                  : 'ecbt-topbar-nav-btn'
-              }
-              data-ecbyts-topbar-nav="etl"
-              onClick={() => switchShellView('etl')}
-            >
-              <TechnicalIcon name="paperclip" size={14} />
-              <span>{uiCopy.topbarDataSheets}</span>
-            </button>
-            <button
-              type="button"
-              class={
-                activeShellView === 'chats' &&
-                sideEditorOpen &&
-                sideEditorTab === 'dre_valuation'
-                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
-                  : 'ecbt-topbar-nav-btn'
-              }
-              data-ecbyts-topbar-nav="dre_valuation"
-              onClick={() => {
-                closeAllShellMenus();
-                setActiveShellView('chats');
-                setSideEditorOpen(true);
-                setSideEditorTab('dre_valuation');
-                setHudPointDrawerOpen(false);
-              }}
-            >
-              <TechnicalIcon name="etl" size={14} />
-              <span>{uiCopy.topbarDreAnalysis}</span>
             </button>
             <button
               type="button"
@@ -7827,30 +7949,21 @@ export function EcbytsWebMessengerShell({
             aria-label="Importar planilha ou arquivo técnico no mapa 3D"
             onChange={(ev) => void handleFileAttachmentChange(ev)}
           />
-          {isCanvasHudStage && (
-            <button
-              type="button"
-              class={
-                hudRegions.focus3dPureMode
-                  ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
-                  : 'ecbt-topbar-nav-btn'
-              }
-              data-ecbyts-action="topbar-toggle-focus-3d"
-              aria-pressed={hudRegions.focus3dPureMode}
-              title={
-                isIntlEnglishUi
-                  ? 'Collapse HUD panels for >95% pure 3D site view or restore'
-                  : 'Recolher regiões para mais de 95% de Mapa 3D puro ou restaurar painéis'
-              }
-              onClick={() => {
-                closeAllShellMenus();
-                handleToggleFocus3d();
-              }}
-            >
-              <TechnicalIcon name={hudRegions.focus3dPureMode ? 'minimize' : 'maximize'} size={13} />
-              <span>{hudRegions.focus3dPureMode ? uiCopy.topbarPanels : uiCopy.topbarFocus3d}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            class="ecbt-topbar-invite-btn"
+            data-ecbyts-action="open-invite-friend-modal"
+            title={
+              isIntlEnglishUi
+                ? 'Invite a friend to ecbyts (Guests pay $0, 20 free QR seals, Free Local AI)'
+                : 'Convide um amigo para o ecbyts (Convidados R$ 0,00 · 20 selos grátis · IA Local R$ 0)'
+            }
+            onClick={() => openInviteFriendModal('topbar')}
+          >
+            <TechnicalIcon name="groups" size={13} />
+            <span class="ecbt-topbar-label-full">{uiCopy.topbarInviteFriend}</span>
+            <span class="ecbt-topbar-label-short">{uiCopy.topbarInviteShort}</span>
+          </button>
           <button
             type="button"
             class={
@@ -7861,7 +7974,7 @@ export function EcbytsWebMessengerShell({
             data-ecbyts-topbar-nav="account"
             onClick={() => switchShellView('account')}
           >
-            <TechnicalIcon name="shieldCheck" size={13} />
+            <TechnicalIcon name="account" size={13} />
             <span>{uiCopy.topbarAccount}</span>
           </button>
           <span class="ecbt-locale-pill" title={LOCALE_LABELS[locale]}>
@@ -7887,12 +8000,15 @@ export function EcbytsWebMessengerShell({
             type="button"
             class={
               topbarMoreOpen ||
+              activeShellView === 'etl' ||
               activeShellView === 'ai_local' ||
               activeShellView === 'governance' ||
               activeShellView === 'marketplace' ||
               activeShellView === 'prizes' ||
               activeShellView === 'channels' ||
-              (activeShellView === 'chats' && sideEditorOpen && sideEditorTab === 'solvers_lean4')
+              (activeShellView === 'chats' &&
+                sideEditorOpen &&
+                (sideEditorTab === 'solvers_lean4' || sideEditorTab === 'dre_valuation'))
                 ? 'ecbt-topbar-nav-btn ecbt-topbar-nav-btn-active'
                 : 'ecbt-topbar-nav-btn'
             }
@@ -7901,8 +8017,8 @@ export function EcbytsWebMessengerShell({
             aria-haspopup="menu"
             title={
               isIntlEnglishUi
-                ? 'More tools: Governance, Plugins, Prizes, Lean 4, Theme, Language & Help'
-                : 'Mais recursos: Governança RT, Plugins, Prêmios, Lean 4, Tema, Idioma e Ajuda'
+                ? 'More tools: Data & Sheets, P&L & Analysis, Local AI, Governance, Plugins, Lean 4, Theme & Help'
+                : 'Mais recursos: Dados e Planilhas, DRE e Análise, IA Local, Governança RT, Plugins, Lean 4, Tema e Ajuda'
             }
             onClick={() => setTopbarMoreOpen((v) => !v)}
           >
@@ -7921,10 +8037,15 @@ export function EcbytsWebMessengerShell({
             }}
           >
             <TechnicalIcon name="account" size={13} />
-            <span>
+            <span class="ecbt-topbar-label-full">
               {authUserEmail
                 ? profProfile?.displayName || authUserEmail.split('@')[0]
                 : uiCopy.topbarSignInUp}
+            </span>
+            <span class="ecbt-topbar-label-short">
+              {authUserEmail
+                ? (profProfile?.displayName || authUserEmail.split('@')[0] || uiCopy.topbarAccount).slice(0, 10)
+                : uiCopy.topbarSignInShort}
             </span>
           </button>
         </div>
@@ -7936,6 +8057,46 @@ export function EcbytsWebMessengerShell({
           role="menu"
           aria-label="Mais recursos do estúdio"
         >
+          <button
+            type="button"
+            role="menuitem"
+            class="messenger-menu-item"
+            data-ecbyts-more-item="etl"
+            data-ecbyts-topbar-nav="etl"
+            onClick={() => switchShellView('etl')}
+          >
+            {uiCopy.topbarDataSheets}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="messenger-menu-item"
+            data-ecbyts-more-item="dre_valuation"
+            data-ecbyts-topbar-nav="dre_valuation"
+            onClick={() => {
+              closeAllShellMenus();
+              setActiveShellView('chats');
+              setSideEditorOpen(true);
+              setSideEditorTab('dre_valuation');
+              setHudPointDrawerOpen(false);
+            }}
+          >
+            {uiCopy.topbarDreAnalysis}
+          </button>
+          {isCanvasHudStage && (
+            <button
+              type="button"
+              role="menuitem"
+              class="messenger-menu-item"
+              data-ecbyts-action="topbar-toggle-focus-3d"
+              onClick={() => {
+                closeAllShellMenus();
+                handleToggleFocus3d();
+              }}
+            >
+              {hudRegions.focus3dPureMode ? uiCopy.topbarPanels : uiCopy.topbarFocus3d}
+            </button>
+          )}
           <button
             type="button"
             role="menuitem"
@@ -8086,11 +8247,12 @@ export function EcbytsWebMessengerShell({
         </button>
         <button
           type="button"
-          class="ecbt-mobile-3d-btn"
-          data-ecbyts-action="mobile-3d-open-etl"
-          onClick={() => switchShellView('etl', 'chat')}
+          class="ecbt-mobile-3d-btn ecbt-mobile-3d-invite-btn"
+          data-ecbyts-action="mobile-open-invite-friend"
+          aria-label={uiCopy.topbarInviteFriend}
+          onClick={() => openInviteFriendModal('mobile')}
         >
-          <span>{uiCopy.mobileDataShort}</span>
+          <span>{uiCopy.topbarInviteShort}</span>
         </button>
         <span
           class="ecbt-mobile-3d-btn ecbt-locale-pill ecbt-mobile-locale"
@@ -8138,17 +8300,50 @@ export function EcbytsWebMessengerShell({
               : uiCopy.mobileSignInFree}
           </span>
         </button>
-        <button
-          type="button"
-          class="ecbt-mobile-3d-btn"
-          data-ecbyts-action="mobile-more-toggle"
-          aria-expanded={mobileMoreOpen}
-          aria-haspopup="menu"
-          onClick={() => setMobileMoreOpen((v) => !v)}
-        >
-          <span>{uiCopy.topbarMore}</span>
-        </button>
       </header>
+      {friendInviteArrival.isFriendInvite && !friendInviteWelcomeDismissed && (
+        <div
+          class="ecbt-friend-invite-welcome-banner"
+          data-ecbyts-banner="friend-invite-welcome"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="ecbt-friend-invite-welcome-copy">
+            <strong>{friendInviteArrival.bannerTitle}</strong>
+            <span>{friendInviteArrival.bannerBody}</span>
+          </div>
+          <div class="ecbt-friend-invite-welcome-actions">
+            <button
+              type="button"
+              class="btn btn-sm"
+              data-ecbyts-action="friend-invite-welcome-open-seals"
+              onClick={() => {
+                setFriendInviteWelcomeDismissed(true);
+                switchShellView('seals', 'chat');
+              }}
+            >
+              {isIntlEnglishUi ? 'Explore 20 Free Seals' : 'Ver 20 Selos Grátis'}
+            </button>
+            <button
+              type="button"
+              class="messenger-header-icon-btn"
+              data-ecbyts-action="dismiss-friend-invite-welcome"
+              aria-label={friendInviteArrival.dismissLabel}
+              title={friendInviteArrival.dismissLabel}
+              onClick={() => {
+                setFriendInviteWelcomeDismissed(true);
+                try {
+                  globalThis.sessionStorage?.setItem(FRIEND_INVITE_WELCOME_DISMISSED_KEY, '1');
+                } catch {
+                  // ignore restricted sessionStorage
+                }
+              }}
+            >
+              <TechnicalIcon name="close" size={14} />
+            </button>
+          </div>
+        </div>
+      )}
       {isCanvasHudStage &&
         viewportMetrics.width <= 768 &&
         !isAuthenticated &&
@@ -8233,14 +8428,38 @@ export function EcbytsWebMessengerShell({
           <button
             type="button"
             class="messenger-menu-item"
+            data-ecbyts-more-item="mobile-projects"
             onClick={() => {
               setMobileMoreOpen(false);
               setSideEditorOpen(false);
-              setActiveShellView('chats');
-              setMobilePane('chat');
+              switchShellView('chats', 'list');
             }}
           >
-            Chat / Equipe e IA
+            {uiCopy.topbarProjects}
+          </button>
+          <button
+            type="button"
+            class="messenger-menu-item"
+            data-ecbyts-more-item="mobile-etl"
+            onClick={() => switchShellView('etl', 'chat')}
+          >
+            {uiCopy.topbarDataSheets}
+          </button>
+          <button
+            type="button"
+            class="messenger-menu-item"
+            data-ecbyts-more-item="mobile-reports"
+            onClick={() => switchShellView('reports', 'chat')}
+          >
+            {uiCopy.topbarReports}
+          </button>
+          <button
+            type="button"
+            class="messenger-menu-item"
+            data-ecbyts-more-item="mobile-invite"
+            onClick={() => openInviteFriendModal('mobile')}
+          >
+            {uiCopy.topbarInviteFriend}
           </button>
           <button
             type="button"
@@ -9069,9 +9288,11 @@ export function EcbytsWebMessengerShell({
                   <>
                     <div class="messenger-section-divider" data-ecbyts-section="my-projects">
                       <span>
-                        {isIntlEnglishUi
-                          ? `${intlCopy.sectionMyProjects} (${userProjectGroups.length})`
-                          : `Meus Projetos (${userProjectGroups.length})`}
+                        {isIntlEnglishUi ? (
+                          `${intlCopy.sectionMyProjects} (${userProjectGroups.length})`
+                        ) : (
+                          <>Meus Projetos ({userProjectGroups.length})</>
+                        )}
                       </span>
                       <button
                         type="button"
@@ -9934,6 +10155,20 @@ export function EcbytsWebMessengerShell({
                 </button>
                 <button
                   type="button"
+                  class="messenger-workflow-btn ecbt-chat-invite-btn"
+                  data-ecbyts-action="chat-open-invite-friend"
+                  title={
+                    isIntlEnglishUi
+                      ? 'Invite a friend or colleague (Guests pay $0)'
+                      : 'Convide um amigo ou colega para o ecbyts (Convidados R$ 0,00)'
+                  }
+                  onClick={() => openInviteFriendModal('chat')}
+                >
+                  <TechnicalIcon name="groups" size={12} />
+                  <span>{isIntlEnglishUi ? 'Invite team' : 'Convidar colega'}</span>
+                </button>
+                <button
+                  type="button"
                   class="messenger-workflow-btn messenger-desktop-topbar-dup"
                   data-ecbyts-action="header-toggle-projects-sidebar"
                   aria-pressed={!panelLayout.leftSidebarCollapsed}
@@ -10077,6 +10312,19 @@ export function EcbytsWebMessengerShell({
                         <TechnicalIcon name="plus" size={15} />
                         <span>Novo modelo</span>
                       </button>
+                      <a
+                        class="messenger-menu-item"
+                        href={ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-ecbyts-action="chat-menu-whatsapp-group"
+                        onClick={() => setChatMenuOpen(false)}
+                      >
+                        <TechnicalIcon name="groups" size={15} />
+                        <span>
+                          {isIntlEnglishUi ? 'Join WhatsApp Group' : 'Entrar no Grupo WhatsApp'}
+                        </span>
+                      </a>
                       <button
                         type="button"
                         class="messenger-menu-item"
@@ -11467,7 +11715,7 @@ export function EcbytsWebMessengerShell({
                   placeholder={
                     isViewerReadOnly
                       ? 'Somente leitura (Visualizador)'
-                      : 'Digite uma mensagem ou @ecby...'
+                      : 'Digite uma mensagem, parecer técnico ou @ecby para simular no modelo'
                   }
                   value={isViewerReadOnly ? '' : composerText}
                   onInput={(e) => {
@@ -15114,8 +15362,7 @@ export function EcbytsWebMessengerShell({
                       return;
                     }
                     if (tabId === 'seal') {
-                      switchShellView('account', 'chat');
-                      setAccountSection('seal');
+                      switchShellView('seals', 'chat');
                       return;
                     }
                     if (tabId === 'formalOpt' || tabId === 'solvers') {
@@ -15142,6 +15389,482 @@ export function EcbytsWebMessengerShell({
             </div>
           </div>
         )}
+
+        {/* VIEW 9: PRIMARY ISO 14021 SEALS & VERIFIABLE QR HUB (DEC-60 / DEC-58) */}
+        {activeShellView === 'seals' && (() => {
+          const sealsHubLevel = resolveWorkingSealLevel(
+            activeGroupQrInfo?.hierarchyLevel ?? 'draft',
+            workingSeal,
+          );
+          const sealsHubApproved =
+            Boolean(activeCloudSealSha) || isOfficiallyApprovedSealLevel(sealsHubLevel);
+          const effectiveHubSha = activeCloudSealSha ?? sealPanelSha256;
+          const sealEntitled =
+            serverEntitlements.hasActivePro ||
+            serverEntitlements.unlockedItemCodes.includes('iso14021_seal') ||
+            (checkoutReturnBanner?.status === 'success' &&
+              checkoutReturnBanner.itemCode === 'iso14021_seal');
+          return (
+            <div class="messenger-unified-stage" data-ecbyts-workspace="unified-seals">
+              <header class="messenger-chat-header">
+                <div class="messenger-chat-header-titles">
+                  <strong class="messenger-chat-title">
+                    {isIntlEnglishUi
+                      ? 'ISO 14021 Seals & Verifiable QR Hub'
+                      : 'Selos ISO 14021 e QR Verificável'}
+                  </strong>
+                  <span class="messenger-chat-subtitle">
+                    {isIntlEnglishUi
+                      ? '20 free verifiable seals · Invited RL, Modelers & Auditors pay $0 · Public verification at /verify-stamp'
+                      : '20 selos grátis no Free · Convidados (RL, Modelador e Auditor) pagam R$ 0,00 · Verificação pública /verify-stamp'}
+                  </span>
+                </div>
+                <div class="messenger-inline-actions">
+                  <button
+                    type="button"
+                    class="btn btn-sm ecbt-seals-invite-btn"
+                    data-ecbyts-action="seals-open-invite-friend"
+                    onClick={() => openInviteFriendModal('seals')}
+                  >
+                    <TechnicalIcon name="groups" size={13} />
+                    <span>
+                      {isIntlEnglishUi ? 'Invite RL / Auditor ($0)' : 'Convidar RL / Auditor'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-ecbyts-action="seals-open-qr-modal"
+                    onClick={() => setShareQrModalOpen(true)}
+                  >
+                    <TechnicalIcon name="share" size={13} />
+                    <span>{isIntlEnglishUi ? 'Enlarge QR' : 'Ampliar QR'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    data-ecbyts-action="back-to-studio-from-seals"
+                    onClick={() => handleQuickOpenInteractive3d()}
+                  >
+                    <TechnicalIcon name="cube3d" size={13} />
+                    <span>{isIntlEnglishUi ? 'Back to 3D' : 'Voltar ao 3D'}</span>
+                  </button>
+                </div>
+              </header>
+
+              <div class="messenger-unified-scroll">
+                {messengerNotice && (
+                  <div
+                    class={
+                      messengerNotice.tone === 'ok'
+                        ? 'alert-banner alert-banner-ok messenger-inline-alert'
+                        : messengerNotice.tone === 'danger'
+                          ? 'alert-banner alert-banner-danger messenger-inline-alert'
+                          : 'alert-banner alert-banner-warn messenger-inline-alert'
+                    }
+                    data-ecbyts-notice-tone={messengerNotice.tone}
+                    role="status"
+                  >
+                    <span>{localizeDemoLabelForIntl(messengerNotice.text, isIntlEnglishUi)}</span>
+                  </div>
+                )}
+
+                <section
+                  class="messenger-unified-card ecbt-seals-dec58-hero"
+                  data-ecbyts-panel="seals-dec58-summary"
+                  aria-label={isIntlEnglishUi ? 'Free seals summary' : 'Resumo de selos gratuitos'}
+                >
+                  <div class="ecbt-seals-dec58-grid">
+                    <div class="ecbt-seals-dec58-item">
+                      <strong>{isIntlEnglishUi ? '20 Free QR Seals' : '20 Selos QR Grátis'}</strong>
+                      <span>
+                        {isIntlEnglishUi
+                          ? 'Included on Free accounts · Unlimited on Pro/Enterprise · Optional fixed $5/R$ 25 per project after quota.'
+                          : 'Inclusos no plano Free · Ilimitado no Pro/Enterprise · Avulso opcional fixo de R$ 25,00/projeto após a cota.'}
+                      </span>
+                    </div>
+                    <div class="ecbt-seals-dec58-item">
+                      <strong>{isIntlEnglishUi ? 'Guests Pay $0.00' : 'Convidados R$ 0,00'}</strong>
+                      <span>
+                        {isIntlEnglishUi
+                          ? 'Modeler, invited Legal Representative (RL), and invited Auditor sign and verify for free.'
+                          : 'Modelador, Responsável Legal (RL) e Auditor convidado revisam, aprovam e assinam sempre de graça.'}
+                      </span>
+                    </div>
+                    <div class="ecbt-seals-dec58-item">
+                      <strong>{plainProjectTitle}</strong>
+                      <span>
+                        {activeCloudSealSha
+                          ? isIntlEnglishUi
+                            ? `Published in cloud (${activeCloudSealSha.slice(0, 12)})`
+                            : `Publicado em /verify-stamp (${activeCloudSealSha.slice(0, 12)})`
+                          : isIntlEnglishUi
+                            ? `Level: ${activeGroupQrInfo?.palette.labelPtBr ?? 'Draft'} · Ready for review`
+                            : `Nível: ${activeGroupQrInfo?.palette.labelPtBr ?? 'Em elaboração'} · Pronto para emissão`}
+                      </span>
+                    </div>
+                  </div>
+                  <div class="messenger-inline-actions">
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      disabled={publishingCloudSeal}
+                      data-ecbyts-action="seals-hub-publish-official"
+                      onClick={() => void handlePublishOfficialSealToVerifyStamp()}
+                    >
+                      <TechnicalIcon name="shieldCheck" size={13} />
+                      <span>
+                        {publishingCloudSeal
+                          ? isIntlEnglishUi
+                            ? 'Publishing seal...'
+                            : 'Publicando selo...'
+                          : isIntlEnglishUi
+                            ? 'Issue / Publish Official Seal'
+                            : 'Emitir / Publicar Selo Oficial'}
+                      </span>
+                    </button>
+                    <a
+                      class="btn btn-sm"
+                      href={activeGroupQrInfo?.verifyUrl ?? '/verify-stamp'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-ecbyts-action="seals-open-public-verifier"
+                    >
+                      <span>
+                        {isIntlEnglishUi
+                          ? 'Public Verifier (/verify-stamp)'
+                          : 'Verificador Público (/verify-stamp)'}
+                      </span>
+                    </a>
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      data-ecbyts-action="seals-open-team-chat"
+                      onClick={() => handleOpenPrimaryChat()}
+                    >
+                      <TechnicalIcon name="threads" size={13} />
+                      <span>{isIntlEnglishUi ? 'Open Team Chat' : 'Ir ao Chat da Equipe'}</span>
+                    </button>
+                  </div>
+                </section>
+
+                <CollapsibleSection
+                  sectionId="seals-live-qr-badge"
+                  titlePtBr={
+                    isIntlEnglishUi
+                      ? '1. Live QR Seal, SHA-256 Digest & 2FA Verification'
+                      : '1. Selo QR ao Vivo, Assinatura SHA-256 e Verificação 2FA'
+                  }
+                  summaryPtBr={
+                    activeCloudSealSha
+                      ? 'Selo oficial publicado em /verify-stamp'
+                      : 'Autodeclaração ISO 14021 · 20 selos grátis · Convidados R$ 0,00'
+                  }
+                  badgePtBr={activeCloudSealSha ? 'Publicado' : 'ISO 14021'}
+                  badgeTone={activeCloudSealSha ? 'ok' : 'neutral'}
+                  expanded={sealsLiveCardExpanded}
+                  onToggle={() => setSealsLiveCardExpanded((prev) => !prev)}
+                >
+                  <div data-ecbyts-seal-status={activeCloudSealSha ? 'cloud_verified' : 'local_demo'}>
+                    <EcbytsQrSealBadge
+                      projectTitle={plainProjectTitle}
+                      payloadSha256={effectiveHubSha}
+                      rawSnapshotSha256={rawSnapshotSha256}
+                      registrationStatus={
+                        activeCloudSealSha
+                          ? 'cloud_registered'
+                          : workingSeal.matching
+                            ? 'local_signed'
+                            : 'local_demo'
+                      }
+                      eisSchemaVersion={SEAL_EIS_SCHEMA.full10}
+                      eisScore5={activeVerifiedScores.eisScore5}
+                      ecbtScore100={Math.max(
+                        0,
+                        Math.min(100, activeVerifiedScores.ecbtReadiness1000 / 10),
+                      )}
+                      coveragePercent={Math.max(
+                        0,
+                        Math.min(100, ((25 - logicalShadowCells) / 25) * 100),
+                      )}
+                      l1ViolationCount={
+                        invariantsChecks.filter((c) => c.verdict === 'violated').length
+                      }
+                      sealId={
+                        sealsHubApproved
+                          ? activeCloudSealMeta?.sealId ??
+                            `SELO-${effectiveHubSha.slice(0, 8).toUpperCase()}`
+                          : null
+                      }
+                      declarantName={sealsHubApproved ? boundRtAccount.displayName : null}
+                      technicalRegistry={
+                        sealsHubApproved ? boundRtAccount.verifiedRegistryCode : null
+                      }
+                      issuedAtIso={
+                        sealsHubApproved
+                          ? activeCloudSealMeta?.issuedAtIso ??
+                            pinnedModelMessage?.rtApproval?.approvedAtIso ??
+                            null
+                          : null
+                      }
+                      compact={false}
+                      snapshot={effectiveActiveSnapshot}
+                      hierarchyLevel={sealsHubLevel}
+                      odsTargetsSummaryPtBr={activeVerifiedScores.odsAlignment.compactSummaryPtBr}
+                      onOpenSealTab={() => setSealsHubSection('iso_card')}
+                    />
+                    {activeCloudSealSha && (
+                      <div
+                        class="messenger-billing-receipt-box"
+                        data-ecbyts-cloud-seal-verified="true"
+                      >
+                        <strong>Selo Oficial Publicado em Nuvem:</strong>{' '}
+                        <a
+                          href={`/verify-stamp?hash=${activeCloudSealSha}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {`/verify-stamp?hash=${activeCloudSealSha}`}
+                        </a>
+                        <form
+                          class="messenger-inline-actions"
+                          data-ecbyts-panel="seals-revoke-box"
+                          style={{ marginTop: '0.55rem' }}
+                          onSubmit={(ev) => void handleRevokeOfficialSeal(ev)}
+                        >
+                          <input
+                            type="text"
+                            class="text-input messenger-flex-fill"
+                            placeholder="Motivo técnico para revogação do selo (mín. 5 caracteres)..."
+                            value={revokeSealReason}
+                            onInput={(e) => setRevokeSealReason(e.currentTarget.value)}
+                          />
+                          <button
+                            type="submit"
+                            class="btn btn-sm"
+                            disabled={revokingCloudSeal}
+                          >
+                            {revokingCloudSeal ? 'Revogando...' : 'Revogar Selo'}
+                          </button>
+                        </form>
+                      </div>
+                    )}
+                    {isAuthenticated && (mfaPromptOpen || mfaSecretBase32 !== null) && (
+                      <div
+                        class="messenger-bound-account-card"
+                        data-ecbyts-panel="seals-inline-2fa-stepup"
+                        style={{ marginTop: '0.65rem' }}
+                      >
+                        <strong>
+                          Verificação em 2 etapas (2FA) · Segurança de Assinatura ISO 14021
+                        </strong>
+                        {mfaFeedback && (
+                          <div
+                            class={
+                              mfaFeedback.tone === 'ok'
+                                ? 'alert-banner alert-banner-ok'
+                                : mfaFeedback.tone === 'danger'
+                                  ? 'alert-banner alert-banner-danger'
+                                  : 'alert-banner alert-banner-warn'
+                            }
+                            role="status"
+                          >
+                            <span>{mfaFeedback.text}</span>
+                          </div>
+                        )}
+                        {!mfaEnrollNeeded && (
+                          <form
+                            class="messenger-inline-actions"
+                            onSubmit={(ev) => void handleVerifyStepUpInline(ev)}
+                          >
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              class="text-input"
+                              placeholder="Código de 6 dígitos do aplicativo"
+                              value={mfaTotpCode}
+                              onInput={(e) =>
+                                setMfaTotpCode(e.currentTarget.value.replace(/\D/g, '').slice(0, 6))
+                              }
+                            />
+                            <button
+                              type="submit"
+                              class="btn btn-primary btn-sm"
+                              disabled={mfaBusy}
+                            >
+                              {mfaBusy ? 'Validando...' : 'Confirmar código 2FA'}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    )}
+                    {!rtGovernanceReadiness.readyForOfficialRtApproval && (
+                      <div
+                        class="alert-banner alert-banner-warn"
+                        data-ecbyts-governance-gate="warning"
+                      >
+                        <div>
+                          <strong>Prontidão de Governança RACI + Decisões RT:</strong>{' '}
+                          {rtGovernanceReadiness.blockingReasonsPtBr[0]}
+                          <div class="messenger-inline-actions">
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              onClick={() => switchShellView('governance')}
+                            >
+                              Abrir Governança RT
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    <div class="messenger-inline-actions" style={{ marginTop: '0.55rem' }}>
+                      <button
+                        type="button"
+                        class={sealEntitled ? 'btn btn-primary btn-sm' : 'btn btn-sm'}
+                        disabled={checkoutBusy !== null}
+                        data-ecbyts-action="seals-hub-checkout-seal"
+                        onClick={() => void handleCheckoutItem('iso14021_seal')}
+                      >
+                        {checkoutBusy?.startsWith('iso14021_seal:')
+                          ? 'Abrindo pagamento seguro...'
+                          : sealComplexityQuote.isExemptModeler
+                            ? 'Modelador: R$ 0,00 (Isento de Taxa)'
+                            : sealComplexityQuote.isExemptInvitedSigner
+                              ? 'RL / Auditor convidado: R$ 0,00 (Grátis)'
+                              : 'Selo Avulso Opcional (R$ 25,00/projeto)'}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        onClick={() => {
+                          switchShellView('account');
+                          setAccountSection('plans');
+                        }}
+                      >
+                        {isIntlEnglishUi ? 'View Plans & Quota' : 'Ver Planos e Franquia'}
+                      </button>
+                    </div>
+                  </div>
+                </CollapsibleSection>
+
+                <CollapsibleSection
+                  sectionId="seals-iso14021-expandable"
+                  titlePtBr={
+                    isIntlEnglishUi
+                      ? '2. Expandable ISO 14021 Declaration Card & 4 Governance Roles'
+                      : '2. Declaração ECBYTS (ISO 14021) Ampliável e 4 Papéis'
+                  }
+                  summaryPtBr={
+                    isIntlEnglishUi
+                      ? 'Academic vs Professional mode, functional denominator, RT / Auditor / RL / Data Manager'
+                      : 'Modo Acadêmico ou Profissional, denominador funcional e papéis RT / Auditor / RL / Gestor'
+                  }
+                  badgePtBr="20 grátis"
+                  badgeTone="ok"
+                  expanded={sealsHubSection === 'iso_card'}
+                  onToggle={() =>
+                    setSealsHubSection((prev) => (prev === 'iso_card' ? null : 'iso_card'))
+                  }
+                >
+                  {sealsHubSection === 'iso_card' && (
+                    <Suspense
+                      fallback={
+                        <div class="kpi-meta" role="status">
+                          Carregando cartão ampliável ISO 14021...
+                        </div>
+                      }
+                    >
+                      <LazyExpandableIso14021SealCard
+                        snapshot={effectiveActiveSnapshot}
+                        verificationHash={effectiveHubSha}
+                        rtDeclarantName={boundRtAccount.displayName}
+                        freeSealsUsed={activeCloudSealSha ? 1 : 0}
+                      />
+                    </Suspense>
+                  )}
+                </CollapsibleSection>
+
+                <CollapsibleSection
+                  sectionId="seals-hierarchy-and-verify"
+                  titlePtBr={
+                    isIntlEnglishUi
+                      ? '3. 6-Level Approval Ladder & Package Custody (.ecbt)'
+                      : '3. Escala de 6 Níveis de Aprovação e Pacote .ecbt'
+                  }
+                  summaryPtBr={
+                    activeGroupQrInfo?.progression.nextSignerHintPtBr ??
+                    'Acompanhe cada etapa de aprovação do selo QR e exporte o pacote verificável.'
+                  }
+                  expanded={sealsHubSection === 'hierarchy'}
+                  onToggle={() =>
+                    setSealsHubSection((prev) => (prev === 'hierarchy' ? null : 'hierarchy'))
+                  }
+                >
+                  {activeGroupQrInfo && (
+                    <div class="messenger-hierarchy-legend">
+                      <ol class="messenger-hierarchy-step-list">
+                        {activeGroupQrInfo.progression.rungs.map((rung) => (
+                          <li
+                            key={rung.level}
+                            class={
+                              rung.isCurrent
+                                ? 'messenger-hierarchy-step messenger-hierarchy-step-current'
+                                : rung.isCompleted
+                                  ? 'messenger-hierarchy-step messenger-hierarchy-step-done'
+                                  : 'messenger-hierarchy-step'
+                            }
+                          >
+                            <span
+                              class="messenger-hierarchy-swatch"
+                              style={{
+                                backgroundColor: rung.palette.moduleHex,
+                                borderColor: rung.palette.accentRingHex,
+                              }}
+                            />
+                            <span class="messenger-hierarchy-step-label">
+                              {rung.palette.labelPtBr}
+                            </span>
+                            {rung.isCurrent && (
+                              <span
+                                class="messenger-hierarchy-now-tag"
+                                style={{
+                                  color: rung.palette.moduleHex,
+                                  backgroundColor: rung.palette.badgeBgHex,
+                                  borderColor: rung.palette.accentRingHex,
+                                }}
+                              >
+                                Nível atual
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ol>
+                      <div class="messenger-inline-actions" style={{ marginTop: '0.5rem' }}>
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          onClick={handleDownloadCurrentEcbtFile}
+                        >
+                          <TechnicalIcon name="download" size={13} />
+                          <span>Baixar pacote .ecbt</span>
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          onClick={() => switchShellView('governance')}
+                        >
+                          <span>Governança e RACI</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </CollapsibleSection>
+              </div>
+            </div>
+          );
+        })()}
       </div>
 
       {/* 4. DIVISÓRIA ARRASTÁVEL 2 + INSPETOR CIENTÍFICO LATERAL DIREITO (360px..65% + TELA CHEIA 3D) */}
@@ -17594,7 +18317,7 @@ export function EcbytsWebMessengerShell({
           </button>
           <button
             type="button"
-            class="ecbt-hud-action-btn"
+            class="ecbt-hud-action-btn ecbt-hud-action-btn-featured"
             data-ecbyts-action="hud-toggle-chat-drawer"
             aria-expanded={hudChatDrawerOpen}
             aria-pressed={hudChatDrawerOpen}
@@ -17605,12 +18328,17 @@ export function EcbytsWebMessengerShell({
           </button>
           <button
             type="button"
-            class="ecbt-hud-action-btn"
-            data-ecbyts-action="open-share-qr-modal"
-            onClick={() => setShareQrModalOpen(true)}
+            class="ecbt-hud-action-btn ecbt-hud-action-btn-seal-featured"
+            data-ecbyts-action="hud-open-seals-hub"
+            title={
+              isIntlEnglishUi
+                ? 'Open ISO 14021 / QR Seals Hub (20 free seals)'
+                : 'Abrir Central de Selos ISO 14021 / QR (20 selos grátis)'
+            }
+            onClick={() => switchShellView('seals', 'chat')}
           >
-            <TechnicalIcon name="share" size={14} />
-            <span>{uiCopy.hudQrSeal}</span>
+            <TechnicalIcon name="shieldCheck" size={14} />
+            <span>{uiCopy.hudQrSealAction}</span>
           </button>
         </nav>
 
@@ -17651,7 +18379,7 @@ export function EcbytsWebMessengerShell({
         </CollapsibleRegion>
       </div>
 
-      {/* 5. BARRA INFERIOR MOBILE (4 DESTINOS REAIS DO CLIENTE: MAPA 3D, DADOS, PROJETOS E RELATÓRIOS) */}
+      {/* 5. BARRA INFERIOR MOBILE (DEC-60: 3 FERRAMENTAS PRINCIPAIS MAPA 3D, CHAT, SELOS + MAIS) */}
       <nav
         class="messenger-mobile-bottom-nav"
         data-ecbyts-panel="mobile-bottom-nav"
@@ -17665,6 +18393,7 @@ export function EcbytsWebMessengerShell({
               : 'messenger-mobile-tab'
           }
           data-ecbyts-mobile-tab="map3d"
+          data-ecbyts-primary-tool="map3d"
           onClick={() => handleQuickOpenInteractive3d()}
         >
           <TechnicalIcon name="cube3d" size={19} />
@@ -17673,44 +18402,51 @@ export function EcbytsWebMessengerShell({
         <button
           type="button"
           class={
-            activeShellView === 'etl'
+            activeShellView === 'chats' && !sideEditorOpen && mobilePane === 'chat'
               ? 'messenger-mobile-tab messenger-mobile-tab-active'
               : 'messenger-mobile-tab'
           }
-          data-ecbyts-mobile-tab="etl"
-          onClick={() => switchShellView('etl', 'chat')}
-        >
-          <TechnicalIcon name="paperclip" size={19} />
-          <span>{uiCopy.mobileTabData}</span>
-        </button>
-        <button
-          type="button"
-          class={
-            activeShellView === 'chats' && (!sideEditorOpen || mobilePane === 'list')
-              ? 'messenger-mobile-tab messenger-mobile-tab-active'
-              : 'messenger-mobile-tab'
-          }
-          data-ecbyts-mobile-tab="chats"
-          onClick={() => {
-            setSideEditorOpen(false);
-            switchShellView('chats', 'list');
-          }}
+          data-ecbyts-mobile-tab="chat"
+          data-ecbyts-primary-tool="chat"
+          onClick={() => handleOpenPrimaryChat()}
         >
           <TechnicalIcon name="threads" size={19} />
-          <span>{uiCopy.mobileTabProjects}</span>
+          <span>{uiCopy.mobileTabChat}</span>
         </button>
         <button
           type="button"
           class={
-            activeShellView === 'reports'
+            activeShellView === 'seals'
               ? 'messenger-mobile-tab messenger-mobile-tab-active'
               : 'messenger-mobile-tab'
           }
-          data-ecbyts-mobile-tab="reports"
-          onClick={() => switchShellView('reports', 'chat')}
+          data-ecbyts-mobile-tab="seals"
+          data-ecbyts-primary-tool="seals"
+          onClick={() => switchShellView('seals', 'chat')}
         >
-          <TechnicalIcon name="reports" size={19} />
-          <span>{uiCopy.mobileTabReports}</span>
+          <TechnicalIcon name="shieldCheck" size={19} />
+          <span>{uiCopy.mobileTabSeals}</span>
+        </button>
+        <button
+          type="button"
+          class={
+            mobileMoreOpen ||
+            activeShellView === 'etl' ||
+            activeShellView === 'reports' ||
+            activeShellView === 'governance' ||
+            activeShellView === 'account' ||
+            activeShellView === 'ai_local'
+              ? 'messenger-mobile-tab messenger-mobile-tab-active'
+              : 'messenger-mobile-tab'
+          }
+          data-ecbyts-mobile-tab="more"
+          data-ecbyts-action="mobile-more-toggle"
+          aria-expanded={mobileMoreOpen}
+          aria-haspopup="menu"
+          onClick={() => setMobileMoreOpen((v) => !v)}
+        >
+          <TechnicalIcon name="more" size={19} />
+          <span>{uiCopy.mobileTabMore}</span>
         </button>
       </nav>
 
@@ -17983,6 +18719,18 @@ export function EcbytsWebMessengerShell({
                       ))}
                     <button
                       type="button"
+                      class="btn btn-primary btn-sm"
+                      data-ecbyts-action="qr-modal-open-seals-hub"
+                      onClick={() => {
+                        setShareQrModalOpen(false);
+                        setGroupInfoOpen(false);
+                        switchShellView('seals', 'chat');
+                      }}
+                    >
+                      Abrir Central de Selos ISO 14021
+                    </button>
+                    <button
+                      type="button"
                       class="btn btn-sm"
                       onClick={() => {
                         setShareQrModalOpen(false);
@@ -17999,6 +18747,24 @@ export function EcbytsWebMessengerShell({
             </div>
           </section>
         </div>
+      )}
+
+      {/* LAZY-LOADED "CONVIDE UM AMIGO" MODAL (DEC-60 · 0 B EAGER BOOT COST) */}
+      {inviteFriendOpen && (
+        <Suspense fallback={null}>
+          <LazyInviteFriendModal
+            open={inviteFriendOpen}
+            locale={locale}
+            surface={inviteFriendSurface}
+            onClose={() => setInviteFriendOpen(false)}
+            onFeedback={(msg) =>
+              setMessengerNotice({
+                tone: 'ok',
+                text: msg,
+              })
+            }
+          />
+        </Suspense>
       )}
     </section>
   );

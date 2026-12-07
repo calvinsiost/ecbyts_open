@@ -503,6 +503,7 @@ export function applyRecommendedWellsToSnapshot(
           estimatedCostBrl: well.estimatedCostBrl,
           coveredShadowCells: well.coveredShadowCells,
         }),
+        dataOrigin: 'blueprint_scaffold' as const,
       }),
     );
 
@@ -517,6 +518,7 @@ export function applyRecommendedWellsToSnapshot(
         concentration: 0.5,
         unit: 'ug/L' as const,
         belowDetectionLimit: true,
+        dataOrigin: 'synthetic_demo' as const,
       }),
     );
   }

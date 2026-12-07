@@ -768,7 +768,7 @@ export function buildResourceDirectoryCatalog(): readonly ResourceDirectoryItem[
       Object.freeze({
         id: `mcp:${tool.name}`,
         view: 'api_mcp',
-        category: 'Ferramentas MCP (22)',
+        category: `Ferramentas MCP (${ECBYTS_MCP_TOOLS_CATALOG.length})`,
         title: tool.name,
         description: tool.description,
         deepLinkPath: `/api/mcp#${encodeURIComponent(tool.name)}`,

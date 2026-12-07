@@ -1,66 +1,261 @@
-name: cla-gate
+# AGPL-3.0-only - Hardened CLA v2.0 Gate (HIGH-2 Audit v4 remediation)
+# Target repository: calvinsiost/ecbyts_open
+# Security posture:
+# - Runs on pull_request_target + issue_comment with ZERO PR code checkout (immune to pwn-request and PR bypass).
+# - Publishes commit status `cla-gate` directly on pr.head.sha in BOTH triggers (no comment deadlock).
+# - Validates PR author + all commit authors + Co-authored-by trailers (fail-closed on unlinked emails).
+# - Requires standalone literal acceptance line (^\s*<REQUIRED_LINE>\s*$) outside code fences.
+# - Pinned to immutable 40-char SHA-1 for actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b (v7).
+
+name: CLA v2.0 Gate
 
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, edited]
+  issue_comment:
+    types: [created, edited]
 
-permissions:
-  contents: read
-  pull-requests: read
-  issues: read
+permissions: {}
+
+concurrency:
+  group: cla-gate-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
 
 jobs:
   cla-gate:
     name: cla-gate
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null)
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      statuses: write
+    env:
+      CLA_REQUIRED_LINE: 'I have read and accept the ECBYTS LTDA CLA v2.0 (sha256:324feb405b352cd30fd3e8d694ffa05647b3cc1e74c3fb4de96fdc2d6feb7c56, CNPJ 68.538.915/0001-99, Leis 9.609/98, 9.610/98 e MP 2.200-2/2001).'
+      CLA_EXPECTED_SHA256: '324feb405b352cd30fd3e8d694ffa05647b3cc1e74c3fb4de96fdc2d6feb7c56'
     steps:
-      - name: Verify ECBYTS LTDA CLA v2.0 canonical SHA-256 acceptance
-        uses: actions/github-script@v7
+      - name: Verify CLA v2.0 for all PR authors and publish cla-gate commit status
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
-            const REPO_SLUG = 'calvinsiost/ecbyts_open';
-            const CLA_CANONICAL_SHA256 = '324feb405b352cd30fd3e8d694ffa05647b3cc1e74c3fb4de96fdc2d6feb7c56';
-            const REQUIRED_LINE = 'I have read and accept the ECBYTS LTDA CLA v2.0 (sha256:324feb405b352cd30fd3e8d694ffa05647b3cc1e74c3fb4de96fdc2d6feb7c56, CNPJ 68.538.915/0001-99, Leis 9.609/98, 9.610/98 e MP 2.200-2/2001).';
-            const pr = context.payload.pull_request;
-            if (!pr) {
-              core.setFailed("Missing pull_request payload.");
+            const EXEMPT_LOGINS = new Set(["calvinsiost"]);
+            const REQUIRED_LINE = (process.env.CLA_REQUIRED_LINE || "").trim();
+            if (!REQUIRED_LINE) {
+              core.setFailed("Misconfigured workflow: CLA_REQUIRED_LINE is empty.");
               return;
             }
-            const author = String(pr.user && pr.user.login ? pr.user.login : "");
-            const owner = String(context.repo.owner || "");
-            if (!author) {
-              core.setFailed("Unable to determine PR author.");
+
+            function escapeRegExp(str) {
+              return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            }
+
+            function stripFencedCodeBlocks(rawText) {
+              const normalized = String(rawText || "").replace(/\r\n?/g, "\n");
+              const lines = normalized.split("\n");
+              const kept = [];
+              let fence = null;
+              for (const line of lines) {
+                const trimmed = line.trimStart();
+                if (fence === null) {
+                  if (trimmed.startsWith("```")) {
+                    fence = "```";
+                    continue;
+                  }
+                  if (trimmed.startsWith("~~~")) {
+                    fence = "~~~";
+                    continue;
+                  }
+                  kept.push(line);
+                } else if (trimmed.startsWith(fence)) {
+                  fence = null;
+                }
+              }
+              return kept.join("\n");
+            }
+
+            const REQUIRED_LINE_RE = new RegExp(
+              "^\\s*" + escapeRegExp(REQUIRED_LINE) + "\\s*$",
+              "m"
+            );
+
+            function hasExactStandaloneAcceptance(body) {
+              const cleaned = stripFencedCodeBlocks(body);
+              return REQUIRED_LINE_RE.test(cleaned);
+            }
+
+            const { owner, repo } = context.repo;
+            let pullNumber = null;
+            if (context.eventName === "pull_request_target") {
+              pullNumber = context.payload.pull_request?.number ?? null;
+            } else if (context.eventName === "issue_comment") {
+              if (!context.payload.issue?.pull_request) {
+                core.info("Ignoring issue comment on non-PR issue.");
+                return;
+              }
+              pullNumber = context.payload.issue.number;
+            }
+
+            if (!pullNumber) {
+              core.setFailed("Unable to resolve Pull Request number from event payload.");
               return;
             }
-            if (author.toLowerCase() === owner.toLowerCase()) {
-              core.info(`Repository owner/maintainer (${author}) verified as copyright holder for ${REPO_SLUG}.`);
-              return;
-            }
-            const prBody = String(pr.body || "");
-            if (prBody.includes(REQUIRED_LINE)) {
-              core.info(`CLA v2.0 (${CLA_CANONICAL_SHA256}) acceptance verified in PR body by ${author}.`);
-              return;
-            }
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-              per_page: 100,
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner, repo, pull_number: pullNumber,
             });
-            const accepted = comments.some(
-              (c) =>
-                c.user &&
-                String(c.user.login || "").toLowerCase() === author.toLowerCase() &&
-                String(c.body || "").includes(REQUIRED_LINE),
-            );
-            if (accepted) {
-              core.info(`CLA v2.0 (${CLA_CANONICAL_SHA256}) acceptance verified in PR comment by ${author}.`);
+
+            if (context.eventName === "issue_comment" && pr.state !== "open") {
+              core.info(`PR #${pullNumber} is ${pr.state}; skipping status update on closed PR.`);
               return;
             }
-            core.setFailed(
-              [
-                `CLA v2.0 acceptance required for contributor @${author} on ${REPO_SLUG}.`,
-                `Please read CLA.md and post a comment on this Pull Request containing the exact literal line:`,
-                REQUIRED_LINE,
-              ].join("\n"),
+
+            const headSha = pr.head.sha;
+            const claUrl = `https://github.com/${owner}/${repo}/blob/${pr.base.ref}/CLA.md`;
+
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              owner, repo, pull_number: pullNumber, per_page: 100,
+            });
+
+            const requiredLogins = new Set();
+            const verifiedEmailToLogin = new Map();
+            const unlinkedCommitAuthors = new Set();
+            const unlinkedCoAuthors = new Set();
+
+            const prAuthorLogin = pr.user?.login ? pr.user.login.toLowerCase() : "";
+            if (prAuthorLogin && !EXEMPT_LOGINS.has(prAuthorLogin)) {
+              requiredLogins.add(prAuthorLogin);
+            }
+
+            for (const c of commits) {
+              const ghLogin = c.author?.login ? c.author.login.toLowerCase() : null;
+              const commitEmail = (c.commit?.author?.email || "").trim().toLowerCase();
+              if (ghLogin) {
+                if (commitEmail) {
+                  verifiedEmailToLogin.set(commitEmail, ghLogin);
+                }
+                if (!EXEMPT_LOGINS.has(ghLogin)) {
+                  requiredLogins.add(ghLogin);
+                }
+              } else {
+                unlinkedCommitAuthors.add(commitEmail || c.commit?.author?.name || c.sha.slice(0, 12));
+              }
+            }
+
+            const NOREPLY_RE = /^(?:\d+\+)?([a-z0-9](?:[a-z0-9-]{0,38}))@users\.noreply\.github\.com$/i;
+            const CO_AUTHOR_RE = /^co-authored-by:\s*(.+?)\s*<([^>\r\n]+)>\s*$/gim;
+
+            for (const c of commits) {
+              const msg = String(c.commit?.message || "").replace(/\r\n?/g, "\n");
+              CO_AUTHOR_RE.lastIndex = 0;
+              let match;
+              while ((match = CO_AUTHOR_RE.exec(msg)) !== null) {
+                const coEmail = (match[2] || "").trim().toLowerCase();
+                if (!coEmail) {
+                  unlinkedCoAuthors.add("empty-coauthor-email");
+                  continue;
+                }
+                const noreplyMatch = NOREPLY_RE.exec(coEmail);
+                if (noreplyMatch && noreplyMatch[1]) {
+                  const coLogin = noreplyMatch[1].toLowerCase();
+                  if (!EXEMPT_LOGINS.has(coLogin)) {
+                    requiredLogins.add(coLogin);
+                  }
+                  continue;
+                }
+                const mappedLogin = verifiedEmailToLogin.get(coEmail);
+                if (mappedLogin) {
+                  if (!EXEMPT_LOGINS.has(mappedLogin)) {
+                    requiredLogins.add(mappedLogin);
+                  }
+                  continue;
+                }
+                unlinkedCoAuthors.add(coEmail);
+              }
+            }
+
+            const signedLogins = new Set();
+            if (prAuthorLogin && pr.user?.type !== "Bot" && hasExactStandaloneAcceptance(pr.body || "")) {
+              signedLogins.add(prAuthorLogin);
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: pullNumber, per_page: 100,
+            });
+
+            for (const comment of comments) {
+              const login = comment.user?.login ? comment.user.login.toLowerCase() : "";
+              if (!login || comment.user?.type === "Bot") {
+                continue;
+              }
+              if (hasExactStandaloneAcceptance(comment.body || "")) {
+                signedLogins.add(login);
+              }
+            }
+
+            const missingLogins = [...requiredLogins].filter((l) => !signedLogins.has(l)).sort();
+            const unlinkedCommitsList = [...unlinkedCommitAuthors].sort();
+            const unlinkedCoAuthorsList = [...unlinkedCoAuthors].sort();
+
+            const allSigned =
+              missingLogins.length === 0 &&
+              unlinkedCommitsList.length === 0 &&
+              unlinkedCoAuthorsList.length === 0;
+
+            let description = "CLA v2.0 verified for all authors.";
+            if (!allSigned) {
+              const reasons = [];
+              if (missingLogins.length > 0) {
+                reasons.push(`pending CLA: ${missingLogins.map((l) => "@" + l).join(", ")}`);
+              }
+              if (unlinkedCommitsList.length > 0) {
+                reasons.push(`unlinked commit author(s): ${unlinkedCommitsList.length}`);
+              }
+              if (unlinkedCoAuthorsList.length > 0) {
+                reasons.push(`unlinked Co-authored-by: ${unlinkedCoAuthorsList.length}`);
+              }
+              description = reasons.join(" | ").slice(0, 140);
+            }
+
+            await github.rest.repos.createCommitStatus({
+              owner,
+              repo,
+              sha: headSha,
+              context: "cla-gate",
+              state: allSigned ? "success" : "failure",
+              description,
+              target_url: claUrl,
+            });
+
+            core.info(
+              JSON.stringify({
+                pullNumber,
+                headSha,
+                eventName: context.eventName,
+                requiredLogins: [...requiredLogins].sort(),
+                signedLogins: [...signedLogins].sort(),
+                missingLogins,
+                unlinkedCommitAuthors: unlinkedCommitsList,
+                unlinkedCoAuthors: unlinkedCoAuthorsList,
+                allSigned,
+              })
             );
+
+            if (!allSigned) {
+              const detail = [
+                `CLA v2.0 check failed for PR #${pullNumber} (${headSha.slice(0, 12)}).`,
+                missingLogins.length > 0
+                  ? `Missing standalone acceptance from: ${missingLogins.map((l) => "@" + l).join(", ")}`
+                  : null,
+                unlinkedCommitsList.length > 0
+                  ? `Commits with unverified/unlinked GitHub author email: ${unlinkedCommitsList.join(", ")}`
+                  : null,
+                unlinkedCoAuthorsList.length > 0
+                  ? `Co-authored-by trailers not linked to a GitHub account: ${unlinkedCoAuthorsList.join(", ")}`
+                  : null,
+                `Each external author must post the exact line below on its own line in a PR comment:\n${REQUIRED_LINE}`,
+              ].filter(Boolean).join("\n");
+              core.setFailed(detail);
+            }

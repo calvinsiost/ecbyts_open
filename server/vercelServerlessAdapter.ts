@@ -80,7 +80,13 @@ export function doesVercelPathnameRequireDatabase(pathname: string): boolean {
   ) {
     return false;
   }
-  return normalized === '/api' || normalized.startsWith('/api/') || normalized.startsWith('/k/');
+  return (
+    normalized === '/api' ||
+    normalized.startsWith('/api/') ||
+    normalized === '/mcp' ||
+    normalized.startsWith('/oauth/') ||
+    normalized.startsWith('/k/')
+  );
 }
 
 /**

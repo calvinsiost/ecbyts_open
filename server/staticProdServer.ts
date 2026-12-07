@@ -150,11 +150,13 @@ const DELEGATED_EXACT_PATHS: ReadonlySet<string> = new Set<string>([
   '/terms.html',
   '/termos.html',
   '/ferramentas',
+  '/mcp',
 ]);
 
 const DELEGATED_PREFIX_PATHS: readonly string[] = Object.freeze([
   '/api/',
   '/.well-known/',
+  '/oauth/',
   '/docs/',
   '/ferramentas/',
   '/m/',

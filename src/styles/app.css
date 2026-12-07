@@ -8676,6 +8676,15 @@ a.messenger-group-item {
   .ecbt-topbar-nav .ecbt-topbar-nav-btn svg {
     display: none;
   }
+
+  .ecbt-topbar-nav-hint,
+  .ecbt-topbar-label-full {
+    display: none;
+  }
+
+  .ecbt-topbar-label-short {
+    display: inline;
+  }
 }
 
 .ecbt-locale-pill {
@@ -8761,13 +8770,13 @@ a.messenger-group-item {
 
 .ecbt-mobile-more-popover {
   position: fixed;
-  top: 52px;
+  top: auto;
   right: 8px;
   left: auto;
-  bottom: auto;
+  bottom: 64px;
   z-index: 130;
   width: min(264px, calc(100vw - 16px));
-  max-height: calc(100dvh - 120px);
+  max-height: calc(100dvh - 126px);
   overflow-y: auto;
 }
 
@@ -10476,5 +10485,544 @@ a.messenger-group-item {
 
 [data-theme="light"] .messenger-chat-ai-local-btn:hover {
   background: #ccfbf1;
+}
+
+/* =========================================================================
+   DEC-60: PRIMARY CHAT & SEALS NAVIGATION + "CONVIDE UM AMIGO" MODAL
+   Clean cascade specificity, WCAG AA dark/light contrast, 0px overflow on 1366/1024/390
+   ========================================================================= */
+
+.ecbt-topbar-sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background: rgba(148, 163, 184, 0.28);
+  flex-shrink: 0;
+}
+
+[data-theme="light"] .ecbt-topbar-sep {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+.ecbt-topbar-nav-btn-core {
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.ecbt-topbar-nav-btn-featured {
+  background: rgba(13, 148, 136, 0.16);
+  border-color: rgba(74, 214, 165, 0.36);
+  color: #f0fdfa;
+}
+
+.ecbt-topbar-nav-btn-featured:hover {
+  background: rgba(37, 184, 200, 0.24);
+  border-color: rgba(74, 214, 165, 0.62);
+  color: #ffffff;
+}
+
+.ecbt-topbar-nav-btn-featured.ecbt-topbar-nav-btn-active {
+  background: rgba(13, 148, 136, 0.32);
+  border-color: #4ad6a5;
+  color: #ffffff;
+}
+
+.ecbt-topbar-nav-hint {
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 6px;
+  background: rgba(74, 214, 165, 0.18);
+  color: #86efac;
+  letter-spacing: 0.01em;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-btn-core {
+  color: #0f172a;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-btn-featured {
+  background: #f0fdfa;
+  border-color: #5eead4;
+  color: #0f4c45;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-btn-featured:hover {
+  background: #ccfbf1;
+  border-color: #0d9488;
+  color: #042f2e;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-btn-featured.ecbt-topbar-nav-btn-active {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-hint {
+  background: rgba(13, 148, 136, 0.14);
+  color: #0f5132;
+}
+
+[data-theme="light"] .ecbt-topbar-nav-btn-featured.ecbt-topbar-nav-btn-active .ecbt-topbar-nav-hint {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.ecbt-topbar-invite-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 214, 165, 0.48);
+  background: rgba(16, 185, 129, 0.16);
+  color: #d1fae5;
+  font-size: 0.76rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ecbt-topbar-invite-btn:hover {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: #4ad6a5;
+  color: #ffffff;
+}
+
+[data-theme="light"] .ecbt-topbar-invite-btn {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #065f46;
+}
+
+[data-theme="light"] .ecbt-topbar-invite-btn:hover {
+  background: #d1fae5;
+  color: #064e3b;
+}
+
+@media (min-width: 769px) and (max-width: 1366px) {
+  .ecbt-topbar-nav-hint {
+    font-size: 0.62rem;
+    padding: 1px 4px;
+  }
+
+  .ecbt-topbar-invite-btn {
+    padding: 0 8px;
+    font-size: 0.73rem;
+    gap: 4px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1240px) {
+  .ecbt-topbar-nav-hint {
+    display: none;
+  }
+}
+
+@media (min-width: 769px) {
+  .ecbt-hud-action-btn-featured {
+    background: rgba(13, 148, 136, 0.24);
+    border-color: rgba(74, 214, 165, 0.56);
+    color: #ecfdf5;
+  }
+
+  .ecbt-hud-action-btn-featured:hover {
+    background: rgba(13, 148, 136, 0.36);
+    border-color: #4ad6a5;
+  }
+
+  .ecbt-hud-action-btn-seal-featured {
+    background: rgba(24, 71, 145, 0.36);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
+  }
+
+  .ecbt-hud-action-btn-seal-featured:hover {
+    background: rgba(24, 71, 145, 0.52);
+    border-color: #38bdf8;
+  }
+}
+
+[data-theme="light"] .ecbt-hud-action-btn-featured {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+
+[data-theme="light"] .ecbt-hud-action-btn-seal-featured {
+  background: #184791;
+  border-color: #184791;
+  color: #ffffff;
+}
+
+.ecbt-chat-invite-btn,
+.ecbt-seals-invite-btn {
+  border-color: rgba(74, 214, 165, 0.5);
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--text-primary);
+}
+
+.ecbt-chat-invite-btn:hover,
+.ecbt-seals-invite-btn:hover {
+  border-color: #4ad6a5;
+  background: rgba(16, 185, 129, 0.24);
+}
+
+[data-theme="light"] .ecbt-chat-invite-btn,
+[data-theme="light"] .ecbt-seals-invite-btn {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #065f46;
+}
+
+/* Mobile topbar "Convidar" highlight */
+@media (max-width: 768px) {
+  .ecbt-mobile-3d-invite-btn {
+    border-color: rgba(74, 214, 165, 0.52);
+    background: rgba(16, 185, 129, 0.22);
+    color: #d1fae5;
+    flex-shrink: 0;
+  }
+
+  [data-theme="light"] .ecbt-mobile-3d-invite-btn {
+    background: #ecfdf5;
+    border-color: #059669;
+    color: #065f46;
+  }
+}
+
+/* Dedicated ISO 14021 Seals Hub summary strip */
+.ecbt-seals-dec58-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.ecbt-seals-dec58-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.ecbt-seals-dec58-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.6rem 0.72rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-elevated);
+  min-width: 0;
+}
+
+.ecbt-seals-dec58-item strong {
+  font-size: 0.84rem;
+  color: var(--text-primary);
+}
+
+.ecbt-seals-dec58-item span {
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .ecbt-seals-dec58-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Non-blocking ?invite=friend welcome banner */
+.ecbt-friend-invite-welcome-banner {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  width: min(680px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 0.55rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid rgba(74, 214, 165, 0.52);
+  background: rgba(6, 44, 34, 0.96);
+  color: #ecfdf5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="light"] .ecbt-friend-invite-welcome-banner {
+  background: #ecfdf5;
+  border-color: #059669;
+  color: #064e3b;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.ecbt-friend-invite-welcome-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ecbt-friend-invite-welcome-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+/* Lazy-loaded "Convide um amigo" Modal */
+.ecbt-invite-friend-modal {
+  width: min(540px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+}
+
+.ecbt-invite-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.ecbt-invite-modal-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.ecbt-invite-modal-title {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.ecbt-invite-modal-subtitle {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.ecbt-invite-benefits-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ecbt-invite-benefit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  padding: 0.6rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid rgba(74, 214, 165, 0.34);
+  background: var(--bg-surface-elevated);
+  min-width: 0;
+}
+
+.ecbt-invite-benefit-card strong {
+  font-size: 0.79rem;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.ecbt-invite-benefit-card span {
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.ecbt-invite-link-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.ecbt-invite-link-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ecbt-invite-link-input {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.76rem;
+}
+
+.ecbt-invite-copy-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ecbt-invite-status-ok {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #34d399;
+}
+
+[data-theme="light"] .ecbt-invite-status-ok {
+  color: #047857;
+}
+
+.ecbt-invite-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ecbt-invite-channel-link {
+  text-decoration: none;
+}
+
+.ecbt-invite-whatsapp-link {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.ecbt-invite-community-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.65rem 0.78rem;
+  border-radius: 10px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(6, 78, 59, 0.22);
+}
+
+[data-theme="light"] .ecbt-invite-community-box {
+  background: #ecfdf5;
+  border-color: #059669;
+}
+
+.ecbt-invite-community-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.ecbt-invite-community-copy strong {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.ecbt-invite-community-copy span {
+  font-size: 0.73rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.ecbt-invite-whatsapp-group-btn {
+  text-decoration: none;
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ecbt-invite-whatsapp-group-btn:hover {
+  background: #115e59;
+  border-color: #115e59;
+  color: #ffffff;
+}
+
+.ecbt-invite-qr-details {
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  background: var(--bg-surface-elevated);
+  font-size: 0.79rem;
+}
+
+.ecbt-invite-qr-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ecbt-invite-qr-preview {
+  margin-top: 0.55rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ecbt-invite-qr-preview img {
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.ecbt-invite-modal-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ecbt-invite-privacy-note {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.ecbt-invite-counter-note {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+}
+
+@media (max-width: 640px) {
+  .ecbt-invite-benefits-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ecbt-invite-link-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ecbt-friend-invite-welcome-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 
