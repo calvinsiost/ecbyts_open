@@ -1,0 +1,234 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "6e3d8e2445f0117d647c42676b8846e5b79a93f5e4fbb4f38ea9e5ca13639d2f",
+    "sha3-256": "62908a6fbd3344319d73ee562231da1bfec136307568efb2c48ecd030de82b6a"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "eSBOtjxtleyDHI8b3ZF2isf3OX6e_GH_g84Cqmu7n-8LzhZsuo4si96eBm_75DiJG5BVpJIliDUJzlr2bxb24A"
+  },
+  "manifest": {
+    "cartridgeId": "demo-forestry-native-restoration",
+    "namespace": "demo.forestry.native_restoration",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 5,
+    "validFromUtc": "2026-12-03T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "demo_world",
+    "titleI18nKey": "cartridge.demo-forestry-native-restoration.title",
+    "fallbackTitle": "Demo 3D — Restauração Ecológica de Mata Nativa & Corredor",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Cenário sintético ilustrativo de restauração florestal nativa e monitoramento de carbono",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "demo",
+      "sandbox",
+      "forestry",
+      "restoration",
+      "corridor"
+    ]
+  },
+  "payload": {
+    "kind": "demo_world",
+    "demoId": "demo-forestry-native-restoration",
+    "baseBlueprintCartridgeId": "forestry-native-restoration",
+    "attachedRulePackIds": [
+      "br-car-lei-12651",
+      "global-iso-14064-14040"
+    ],
+    "valuationScheduleId": "val-br-brl",
+    "disclaimerPtBr": "Cenário fictício e sintético de restauração florestal nativa com parcelas de monitoramento e corredor ecológico.",
+    "disclaimerEnUs": "Fictional synthetic 3D sandbox demonstration of native ecological restoration and wildlife corridor monitoring.",
+    "routeFlows": [
+      {
+        "id": "rf-rest-1",
+        "fromElementId": "rest-corredor-norte",
+        "toElementId": "rest-regeneracao-sul",
+        "streamKind": "monitoring_link",
+        "label": "Conectividade ecológica entre fragmentos via faixa ripária"
+      }
+    ],
+    "snapshot": {
+      "projectId": "demo-forestry-native-restoration",
+      "title": "Corredor Ecológico Vale Claro — Restauração Nativa (Demo Sintética)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "SANDBOX_DEMO",
+      "domainCartridgeId": "forestry-native-restoration",
+      "elements": [
+        {
+          "id": "rest-corredor-norte",
+          "partitionId": "part-rest-corredor",
+          "family": "engineered_structure",
+          "label": "Corredor Ecológico Plantio Total (Ano 4 · 85 espécies)",
+          "position": {
+            "x": -14,
+            "y": 12,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 26,
+            "depth": 20,
+            "height": 8.5
+          },
+          "attributes": {
+            "assemblyKind": "ecological_corridor_canopy",
+            "areaHa": 18,
+            "nativeSpeciesRichness": 85
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "rest-regeneracao-sul",
+          "partitionId": "part-rest-corredor",
+          "family": "engineered_structure",
+          "label": "Regeneração Natural Assistida (APP Margem Sul)",
+          "position": {
+            "x": 18,
+            "y": -10,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 24,
+            "depth": 18,
+            "height": 6.5
+          },
+          "attributes": {
+            "assemblyKind": "ecological_corridor_canopy",
+            "areaHa": 14,
+            "nativeSpeciesRichness": 62
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "rest-ribeirao",
+          "partitionId": "part-rest-agua",
+          "family": "water_body",
+          "label": "Ribeirão Claro (APP 35 m restaurada)",
+          "position": {
+            "x": 2,
+            "y": 0,
+            "z": -1.2
+          },
+          "dimensions": {
+            "width": 10,
+            "depth": 54,
+            "height": 2.2
+          },
+          "attributes": {
+            "assemblyKind": "riparian_water_corridor",
+            "channelWidthM": 8
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "rest-parcela-p01",
+          "partitionId": "part-rest-mrv",
+          "family": "iot_sensor",
+          "label": "Parcela Permanente P-01 (Sobrevivência 92%)",
+          "position": {
+            "x": -12,
+            "y": 8,
+            "z": 2.5
+          },
+          "dimensions": {
+            "width": 4,
+            "depth": 4,
+            "height": 3.5
+          },
+          "attributes": {
+            "assemblyKind": "forestry_monitoring_plot",
+            "plotAreaM2": 400,
+            "survivalPct": 92,
+            "canopyCoverPct": 74
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "rest-solo-organico",
+          "partitionId": "part-rest-solo",
+          "family": "soil_stratum",
+          "label": "Horizonte Orgânico de Serrapilheira (0 a -2 m)",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1
+          },
+          "dimensions": {
+            "width": 68,
+            "depth": 58,
+            "height": 2
+          },
+          "attributes": {
+            "assemblyKind": "organic_forest_soil",
+            "socPct": 3.1,
+            "bulkDensityGCm3": 1.12
+          },
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "observations": [
+        {
+          "id": "obs-demo-rest-1",
+          "elementId": "rest-ribeirao",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-12T08:30:00Z",
+          "substanceKey": "effluent_ph",
+          "matrix": "surface_water",
+          "concentration": 7.1,
+          "unit": "pH",
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "cond-demo-rest-1",
+          "code": "TCRA-REST-04/2026",
+          "phase": "LO",
+          "description": "Monitoramento semestral de cobertura de copa (> 70%) e controle de gramíneas invasoras.",
+          "dueAtIso": "2027-05-30T23:59:59Z",
+          "completedRatio": 0.88,
+          "gravity": 3,
+          "urgency": 3,
+          "tendency": 2,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "ghgInputs": [
+        {
+          "id": "ghg-demo-rest-1",
+          "scope": 1,
+          "category": "Roçagem seletiva e transporte de mudas",
+          "quantity": 950,
+          "unit": "L",
+          "emissionFactorKgCo2ePerUnit": 2.31,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "lcaInputs": [
+        {
+          "stageName": "Produção de mudas nativas em viveiro e plantio",
+          "massKg": 28000,
+          "gwpKgCo2ePerKg": 0.14,
+          "waterLitersPerKg": 2.2,
+          "energyMjPerKg": 1.4,
+          "dataOrigin": "synthetic_demo"
+        }
+      ]
+    }
+  }
+}

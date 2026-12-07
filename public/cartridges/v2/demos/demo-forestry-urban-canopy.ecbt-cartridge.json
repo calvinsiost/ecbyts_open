@@ -1,0 +1,242 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "e895ba82fb793fa3e1d1a904858c2fbe5aa543b0b87fa66e4d8a0a0258f565a9",
+    "sha3-256": "7f131800e86bfa771149d3451eb11bc3a11e824ce9a884a3e6724ad196c430f7"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "pD0TidNcs5vviBsUlSF_5COiOBMTIeQGwGHkY0zzHiJm0Kb7NvylShVXowvuPhxGsj9t-z821Qtew4g2ahF0VQ"
+  },
+  "manifest": {
+    "cartridgeId": "demo-forestry-urban-canopy",
+    "namespace": "demo.forestry.urban_canopy",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 5,
+    "validFromUtc": "2026-12-03T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "demo_world",
+    "titleI18nKey": "cartridge.demo-forestry-urban-canopy.title",
+    "fallbackTitle": "Demo 3D — Floresta Urbana, Ilhas de Calor & Drenagem Verde",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Cenário sintético ilustrativo de floresta urbana e infraestrutura verde",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "demo",
+      "sandbox",
+      "urban_forest",
+      "heat_island",
+      "green_drainage"
+    ]
+  },
+  "payload": {
+    "kind": "demo_world",
+    "demoId": "demo-forestry-urban-canopy",
+    "baseBlueprintCartridgeId": "forestry-urban-canopy",
+    "attachedRulePackIds": [
+      "global-who-drinking",
+      "global-ifc-ehs"
+    ],
+    "valuationScheduleId": "val-br-brl",
+    "disclaimerPtBr": "Cenário fictício e sintético de parque linear urbano, cobertura arbórea e jardins de chuva; medições microclimáticas são apenas ilustrativas.",
+    "disclaimerEnUs": "Fictional synthetic 3D sandbox demonstration of urban tree canopy, heat island mitigation, and green stormwater drainage.",
+    "routeFlows": [
+      {
+        "id": "rf-urb-1",
+        "fromElementId": "urb-dossel-oeste",
+        "toElementId": "urb-receptor-escola",
+        "streamKind": "gases_plume",
+        "label": "Evapotranspiração e redução térmica local (-3,1 °C)"
+      }
+    ],
+    "snapshot": {
+      "projectId": "demo-forestry-urban-canopy",
+      "title": "Corredor Verde Bairro Sul — Floresta Urbana (Demo Sintética)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "SANDBOX_DEMO",
+      "domainCartridgeId": "forestry-urban-canopy",
+      "elements": [
+        {
+          "id": "urb-dossel-oeste",
+          "partitionId": "part-urb-dossel",
+          "family": "engineered_structure",
+          "label": "Bosque Urbano Oeste (380 árvores nativas)",
+          "position": {
+            "x": -20,
+            "y": 12,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 22,
+            "depth": 18,
+            "height": 11
+          },
+          "attributes": {
+            "assemblyKind": "urban_forest_canopy",
+            "treeCount": 380,
+            "canopyCoverPct": 68
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "urb-jardim-chuva",
+          "partitionId": "part-urb-drenagem",
+          "family": "soil_stratum",
+          "label": "Células de Biorretenção e Solo Permeável",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": -1.5
+          },
+          "dimensions": {
+            "width": 58,
+            "depth": 48,
+            "height": 3
+          },
+          "attributes": {
+            "assemblyKind": "permeable_bioretention_soil",
+            "infiltrationMmHr": 72
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "urb-corrego",
+          "partitionId": "part-urb-agua",
+          "family": "water_body",
+          "label": "Córrego Urbano Renaturalizado",
+          "position": {
+            "x": 4,
+            "y": 0,
+            "z": -1
+          },
+          "dimensions": {
+            "width": 10,
+            "depth": 50,
+            "height": 2
+          },
+          "attributes": {
+            "assemblyKind": "riparian_water_corridor",
+            "baseFlowLs": 85
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "urb-iot-dossel",
+          "partitionId": "part-urb-iot",
+          "family": "iot_sensor",
+          "label": "Sensor Microclima Dossel (-3,1 °C vs asfalto)",
+          "position": {
+            "x": -14,
+            "y": 6,
+            "z": 4.5
+          },
+          "dimensions": {
+            "width": 1.8,
+            "depth": 1.8,
+            "height": 4.5
+          },
+          "attributes": {
+            "assemblyKind": "microclimate_sensor_node",
+            "sensorHeightM": 4.5,
+            "tempDeltaC": -3.1
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "urb-receptor-escola",
+          "partitionId": "part-urb-comunidade",
+          "family": "sensitive_receptor",
+          "label": "Escola Municipal e Residências Lindeiras",
+          "position": {
+            "x": 26,
+            "y": 14,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 12,
+            "depth": 10,
+            "height": 6
+          },
+          "attributes": {
+            "assemblyKind": "community_receptor",
+            "residentsServed": 3200
+          },
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "observations": [
+        {
+          "id": "obs-demo-urb-1",
+          "elementId": "urb-iot-dossel",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-21T23:00:00Z",
+          "substanceKey": "noise_residential_night",
+          "matrix": "air_ambient",
+          "concentration": 41.2,
+          "unit": "dB(A)",
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "obs-demo-urb-2",
+          "elementId": "urb-corrego",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-21T15:00:00Z",
+          "substanceKey": "effluent_ph",
+          "matrix": "effluent",
+          "concentration": 7.2,
+          "unit": "pH",
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "cond-demo-urb-1",
+          "code": "PMMA-URB-03/2026",
+          "phase": "LO",
+          "description": "Limpeza semestral de jardins de chuva e inspeção fitossanitária do dossel urbano.",
+          "dueAtIso": "2027-06-15T23:59:59Z",
+          "completedRatio": 0.91,
+          "gravity": 3,
+          "urgency": 2,
+          "tendency": 2,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "ghgInputs": [
+        {
+          "id": "ghg-demo-urb-1",
+          "scope": 1,
+          "category": "Podas e manutenção elétrica/leve do parque",
+          "quantity": 620,
+          "unit": "L",
+          "emissionFactorKgCo2ePerUnit": 2.31,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "lcaInputs": [
+        {
+          "stageName": "Implantação de infraestrutura verde e arborização",
+          "massKg": 54000,
+          "gwpKgCo2ePerKg": 0.11,
+          "waterLitersPerKg": 0.7,
+          "energyMjPerKg": 1,
+          "dataOrigin": "synthetic_demo"
+        }
+      ]
+    }
+  }
+}

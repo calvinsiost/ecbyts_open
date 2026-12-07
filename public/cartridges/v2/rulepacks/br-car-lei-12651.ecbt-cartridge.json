@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "ce27bde99aa9284ce08103810f46567ddec24db83e014fe91b8d0a4685a4dede",
+    "sha3-256": "6438b3a3f042a6c4c38763a774305ac6b63002697321225244b97ff1ba87cfa2"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "FyLocn6mwY4uFjjLFmsbDQhb4JCLqsY1yRP6JWCKW2iiLmm4zXVO2mOy6xLv-gzl2eog9d5cYYNRG7DIYmaVjw"
+  },
+  "manifest": {
+    "cartridgeId": "br-car-lei-12651",
+    "namespace": "normative.br.federal.car_lei_12651",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 15,
+    "validFromUtc": "2012-05-28T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "rule_pack",
+    "titleI18nKey": "cartridge.br-car-lei-12651.title",
+    "fallbackTitle": "Código Florestal Brasileiro — Lei nº 12.651/2012 (CAR, APP e Reserva Legal)",
+    "trustTier": "official_authority",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "DOU de 28/05/2012, Edição Extra — Lei Federal nº 12.651/2012, Arts. 4º e 12",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "brazil",
+      "car",
+      "codigo_florestal",
+      "reserva_legal",
+      "app"
+    ]
+  },
+  "payload": {
+    "kind": "rule_pack",
+    "rulePackId": "br-car-lei-12651",
+    "jurisdictionIso3166": "BR",
+    "authorityCode": "BR-MMA-SICAR",
+    "authority": "Congresso Nacional / Ministério do Meio Ambiente (SICAR)",
+    "legalInstrument": "Lei Federal nº 12.651/2012 (Proteção da Vegetação Nativa)",
+    "triggers": [
+      {
+        "triggerId": "car-rl-deficit",
+        "parameterKey": "reserva_legal_demais_biomas",
+        "parameterLabel": "Reserva Legal Mínima (20%)",
+        "operator": "<",
+        "threshold": 20,
+        "unit": "%",
+        "actionText": "Acionar Programa de Regularização Ambiental (PRA) ou compensação de Reserva Legal.",
+        "responsibleRole": "RT",
+        "slaHours": 168
+      }
+    ],
+    "criteria": [
+      {
+        "substanceKey": "reserva_legal_demais_biomas",
+        "substanceName": "Reserva Legal — Mata Atlântica / Cerrado Extra-Amazônia / Demais Biomas",
+        "casNumber": "N/A",
+        "matrix": "land_registry",
+        "unit": "%",
+        "vr": null,
+        "vp": null,
+        "vi": 20,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 20,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 12, inciso II"
+      },
+      {
+        "substanceKey": "reserva_legal_cerrado_amazonia_legal",
+        "substanceName": "Reserva Legal — Cerrado na Amazônia Legal",
+        "casNumber": "N/A",
+        "matrix": "land_registry",
+        "unit": "%",
+        "vr": null,
+        "vp": null,
+        "vi": 35,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 35,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 12, inciso I, alínea b"
+      },
+      {
+        "substanceKey": "reserva_legal_floresta_amazonica",
+        "substanceName": "Reserva Legal — Floresta na Amazônia Legal",
+        "casNumber": "N/A",
+        "matrix": "land_registry",
+        "unit": "%",
+        "vr": null,
+        "vp": null,
+        "vi": 80,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 80,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 12, inciso I, alínea a"
+      },
+      {
+        "substanceKey": "app_faixa_marginal_curso_dagua_ate_10m",
+        "substanceName": "APP Faixa Marginal — Curso d’Água < 10 m",
+        "casNumber": "N/A",
+        "matrix": "riparian_buffer",
+        "unit": "m",
+        "vr": null,
+        "vp": null,
+        "vi": 30,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 30,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 4º, inciso I, alínea a"
+      },
+      {
+        "substanceKey": "app_faixa_marginal_10m_a_50m",
+        "substanceName": "APP Faixa Marginal — Curso d’Água 10 m a 50 m",
+        "casNumber": "N/A",
+        "matrix": "riparian_buffer",
+        "unit": "m",
+        "vr": null,
+        "vp": null,
+        "vi": 50,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 50,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 4º, inciso I, alínea b"
+      },
+      {
+        "substanceKey": "app_entorno_nascente",
+        "substanceName": "APP Raio Mínimo no Entorno de Nascente",
+        "casNumber": "N/A",
+        "matrix": "riparian_buffer",
+        "unit": "m",
+        "vr": null,
+        "vp": null,
+        "vi": 50,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 50,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Lei nº 12.651/2012, Art. 4º, inciso IV"
+      }
+    ]
+  }
+}

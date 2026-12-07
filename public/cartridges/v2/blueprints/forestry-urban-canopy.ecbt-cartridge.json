@@ -1,0 +1,201 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "139d36e98cc9c265236e9ca4d44f65b3b3f476bee3598179e77ede1de9910561",
+    "sha3-256": "8815bda9e2bd726bb167691aef50bffc1640e734202df1cdd894611cf90de099"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "WT8KkrNP4o9tLJoNTecDCgvlVGX8Pfbm7PjRBCaOT-Eri7wtd_bq2uMyPEqxI98zIjYvcWMgiKRYqTbv43iAZA"
+  },
+  "manifest": {
+    "cartridgeId": "forestry-urban-canopy",
+    "namespace": "domain.forestry.urban_canopy",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2020-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.forestry-urban-canopy.title",
+    "fallbackTitle": "Floresta Urbana e Microclima",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "ABNT NBR 16246 (Florestas Urbanas) e Diretrizes de Infraestrutura Verde",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "urban_forest",
+      "heat_island",
+      "canopy",
+      "green_drainage",
+      "microclimate"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "forestry-urban-canopy",
+    "sectorCode": "forestry_urban_canopy",
+    "macroGroup": "cities_and_water",
+    "verticalDomainId": "agro_carbon_mrv",
+    "defaultTerrainStyle": "urban_forest",
+    "defaultAtmosphere": "aerial",
+    "defaultCrsEpsg": 31983,
+    "summaryPtBr": "Blueprint limpo de floresta urbana e infraestrutura verde: mapeamento de ilhas de calor, cobertura de dossel arbóreo, jardins de chuva e drenagem permeável, córrego urbano e sensores microclimáticos.",
+    "summaryEnUs": "Clean urban forestry and microclimate blueprint: surface urban heat islands, tree canopy cover, bioretention green drainage, urban stream corridor, and microclimate telemetry nodes.",
+    "recommendedRulePackIds": [
+      "global-who-drinking",
+      "global-ifc-ehs"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.global.who_drinking_water",
+      "normative.global.ifc_ehs"
+    ],
+    "layers": [
+      {
+        "layerKey": "heat_islands",
+        "label": "Ilhas de Calor Superficiais",
+        "colorHex": "#ef4444",
+        "defaultVisible": true,
+        "category": "microclimate"
+      },
+      {
+        "layerKey": "tree_canopy",
+        "label": "Cobertura de Dossel Arbóreo",
+        "colorHex": "#16a34a",
+        "defaultVisible": true,
+        "category": "vegetation"
+      },
+      {
+        "layerKey": "green_drainage",
+        "label": "Drenagem Verde e Jardins de Chuva",
+        "colorHex": "#0d9488",
+        "defaultVisible": true,
+        "category": "hydrology"
+      },
+      {
+        "layerKey": "urban_stream",
+        "label": "Córrego Urbano e Faixa Marginal",
+        "colorHex": "#0284c7",
+        "defaultVisible": true,
+        "category": "hydrography"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_canopy_patch",
+        "label": "Núcleo de Dossel Arbóreo Urbano",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 22,
+          "depth": 18,
+          "height": 11
+        },
+        "requiredAttributes": [
+          "treeCount",
+          "canopyCoverPct"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "urban_forest_canopy"
+        }
+      },
+      {
+        "archetypeId": "tpl_bioretention",
+        "label": "Célula de Biorretenção / Solo Permeável",
+        "family": "soil_stratum",
+        "defaultDimensions": {
+          "width": 58,
+          "depth": 48,
+          "height": 3
+        },
+        "requiredAttributes": [
+          "infiltrationMmHr"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "permeable_bioretention_soil"
+        }
+      },
+      {
+        "archetypeId": "tpl_urban_stream",
+        "label": "Córrego Urbano Renaturalizado",
+        "family": "water_body",
+        "defaultDimensions": {
+          "width": 10,
+          "depth": 50,
+          "height": 2
+        },
+        "requiredAttributes": [
+          "baseFlowLs"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "riparian_water_corridor"
+        }
+      },
+      {
+        "archetypeId": "tpl_microclimate_iot",
+        "label": "Estação IoT Microclima",
+        "family": "iot_sensor",
+        "defaultDimensions": {
+          "width": 1.8,
+          "depth": 1.8,
+          "height": 4.5
+        },
+        "requiredAttributes": [
+          "sensorHeightM"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "microclimate_sensor_node"
+        }
+      },
+      {
+        "archetypeId": "tpl_community",
+        "label": "Receptor Comunitário (Escola/Bairro)",
+        "family": "sensitive_receptor",
+        "defaultDimensions": {
+          "width": 12,
+          "depth": 10,
+          "height": 6
+        },
+        "requiredAttributes": [
+          "residentsServed"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "community_receptor"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "urb-green-drainage",
+        "codePrefix": "PMMA-URB",
+        "phase": "LO",
+        "descriptionTemplate": "Manutenção semestral das células de biorretenção e acompanhamento fitossanitário da arborização urbana.",
+        "defaultGravity": 3,
+        "defaultUrgency": 2,
+        "defaultTendency": 2
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-forestry-urban-canopy",
+      "title": "Novo Projeto — Floresta Urbana e Microclima",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

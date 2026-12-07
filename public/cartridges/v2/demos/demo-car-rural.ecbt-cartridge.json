@@ -1,0 +1,268 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "491527c51d56a75840f099c8c5173e94f0a4521f6b6df2c79e9b5c709bb8ac69",
+    "sha3-256": "c3d0224d5d2f82555b18b7e91fe935f47a8ad5823dce497bee9e71eb564b5072"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "IscEl5I69u6yGwU_Hphua0JpahSf7rcBsno-KfpwY8HI-Ige6aPKhL7CRsrwLiyj8maklmRKZCuTO8Gnafiymg"
+  },
+  "manifest": {
+    "cartridgeId": "demo-car-rural",
+    "namespace": "demo.land_registry.car_rural",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 5,
+    "validFromUtc": "2026-12-03T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "demo_world",
+    "titleI18nKey": "cartridge.demo-car-rural.title",
+    "fallbackTitle": "Demo 3D — Propriedade Rural Modelo CAR (APP & Reserva Legal)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Cenário sintético ilustrativo baseado na estrutura da Lei nº 12.651/2012",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "demo",
+      "sandbox",
+      "car",
+      "app",
+      "reserva_legal"
+    ]
+  },
+  "payload": {
+    "kind": "demo_world",
+    "demoId": "demo-car-rural",
+    "baseBlueprintCartridgeId": "car-rural",
+    "attachedRulePackIds": [
+      "br-car-lei-12651"
+    ],
+    "valuationScheduleId": "val-br-brl",
+    "disclaimerPtBr": "Cenário fictício e sintético de demonstração 3D para Cadastro Ambiental Rural; não representa imóvel real nem substitui planta georreferenciada ART.",
+    "disclaimerEnUs": "Fictional synthetic 3D sandbox demonstration for Rural Environmental Registry; does not represent any real land parcel.",
+    "routeFlows": [
+      {
+        "id": "rf-car-1",
+        "fromElementId": "car-nascente-norte",
+        "toElementId": "car-corrego-central",
+        "streamKind": "water_cooling",
+        "label": "Recarga hídrica da nascente para o córrego protegido por APP"
+      }
+    ],
+    "snapshot": {
+      "projectId": "demo-car-rural",
+      "title": "Fazenda Modelo Serra Verde — CAR 3D (Demo Sintética)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "SANDBOX_DEMO",
+      "domainCartridgeId": "car-rural",
+      "elements": [
+        {
+          "id": "car-solo-consolidado",
+          "partitionId": "part-car-uso",
+          "family": "soil_stratum",
+          "label": "Área Rural Consolidada (Lavoura Rotacionada — 62 ha)",
+          "position": {
+            "x": -12,
+            "y": -6,
+            "z": -1.5
+          },
+          "dimensions": {
+            "width": 52,
+            "depth": 36,
+            "height": 3
+          },
+          "attributes": {
+            "assemblyKind": "consolidated_farmland",
+            "areaHa": 62,
+            "landUseClass": "crop_rotation"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "car-reserva-legal",
+          "partitionId": "part-car-rl",
+          "family": "engineered_structure",
+          "label": "Reserva Legal Averbar 24% (Mata Atlântica — 24 ha)",
+          "position": {
+            "x": 24,
+            "y": 16,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 28,
+            "depth": 24,
+            "height": 12
+          },
+          "attributes": {
+            "assemblyKind": "legal_reserve_canopy",
+            "areaHa": 24,
+            "legalReservePct": 24,
+            "biomeCode": "mata_atlantica"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "car-nascente-norte",
+          "partitionId": "part-car-app",
+          "family": "water_body",
+          "label": "Nascente Perene Norte (Raio APP 50 m)",
+          "position": {
+            "x": 12,
+            "y": 20,
+            "z": -0.8
+          },
+          "dimensions": {
+            "width": 6,
+            "depth": 6,
+            "height": 1.6
+          },
+          "attributes": {
+            "assemblyKind": "spring_headwater",
+            "protectionRadiusM": 50,
+            "perennial": true
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "car-corrego-central",
+          "partitionId": "part-car-app",
+          "family": "water_body",
+          "label": "Córrego Modelo (Largura 6 m · Faixa APP 30 m)",
+          "position": {
+            "x": 6,
+            "y": 0,
+            "z": -1
+          },
+          "dimensions": {
+            "width": 8,
+            "depth": 52,
+            "height": 2
+          },
+          "attributes": {
+            "assemblyKind": "riparian_water_corridor",
+            "channelWidthM": 6,
+            "requiredAppM": 30
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "car-app-margem",
+          "partitionId": "part-car-app",
+          "family": "sensitive_receptor",
+          "label": "Faixa de APP Ripária (32 m efetivos)",
+          "position": {
+            "x": 14,
+            "y": -4,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 14,
+            "depth": 46,
+            "height": 8
+          },
+          "attributes": {
+            "assemblyKind": "riparian_app_zone",
+            "areaHa": 14,
+            "bufferWidthM": 32
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "car-pm-01",
+          "partitionId": "part-car-agua",
+          "family": "monitoring_well",
+          "label": "Poço Raso PM-01 Borda de APP",
+          "position": {
+            "x": -4,
+            "y": 4,
+            "z": -8
+          },
+          "dimensions": {
+            "width": 1.6,
+            "depth": 1.6,
+            "height": 8
+          },
+          "attributes": {
+            "assemblyKind": "monitoring_wellhead",
+            "screenTopM": -3,
+            "screenBottomM": -8,
+            "waterLevelM": -2.6
+          },
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "observations": [
+        {
+          "id": "obs-demo-car-1",
+          "elementId": "car-pm-01",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-15T10:00:00Z",
+          "substanceKey": "nitrate",
+          "matrix": "groundwater",
+          "concentration": 2400,
+          "unit": "ug/L",
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "obs-demo-car-2",
+          "elementId": "car-solo-consolidado",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-15T10:30:00Z",
+          "substanceKey": "lead",
+          "matrix": "soil_agricultural",
+          "concentration": 14.5,
+          "unit": "mg/kg",
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "cond-demo-car-1",
+          "code": "PRA-CAR-01/2026",
+          "phase": "LO",
+          "description": "Manutenção do cercamento de APP de nascente (raio 50 m) e enriquecimento florístico.",
+          "dueAtIso": "2027-06-30T23:59:59Z",
+          "completedRatio": 0.85,
+          "gravity": 4,
+          "urgency": 3,
+          "tendency": 3,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "ghgInputs": [
+        {
+          "id": "ghg-demo-car-1",
+          "scope": 1,
+          "category": "Maquinário agrícola (diesel B14)",
+          "quantity": 3200,
+          "unit": "L",
+          "emissionFactorKgCo2ePerUnit": 2.31,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "lcaInputs": [
+        {
+          "stageName": "Manejo conservacionista e cobertura de solo",
+          "massKg": 42000,
+          "gwpKgCo2ePerKg": 0.18,
+          "waterLitersPerKg": 1.4,
+          "energyMjPerKg": 2.1,
+          "dataOrigin": "synthetic_demo"
+        }
+      ]
+    }
+  }
+}

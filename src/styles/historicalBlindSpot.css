@@ -1,0 +1,111 @@
+/* AGPL-3.0-only - Clean-room implementation for ecbyts-zero. */
+.historical-viewer {
+  max-width: 78rem;
+  height: 100dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 1rem;
+  color: var(--text-primary);
+  background: var(--bg-canvas);
+}
+.historical-viewer h1 {
+  margin: 0.4rem 0 1rem;
+  font-size: clamp(1.45rem, 4vw, 2.4rem);
+}
+.historical-viewer h2,
+.historical-viewer h3 {
+  margin-block: 0.65rem;
+}
+.historical-viewer label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.historical-viewer button,
+.historical-viewer select,
+.historical-viewer summary {
+  font: inherit;
+}
+.historical-viewer button,
+.historical-viewer select,
+.historical-viewer summary {
+  min-height: 2.75rem;
+  padding: 0.4rem 0.7rem;
+}
+.historical-stage {
+  width: 100%;
+  height: clamp(18rem, 58vh, 42rem);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #2d2d2d;
+}
+.historical-stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.historical-navigation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  padding-block: 1rem;
+}
+.historical-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+.historical-values dl > div {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid currentColor;
+}
+.historical-values dd {
+  margin-inline-start: 0;
+  font-weight: 700;
+}
+.historical-tour {
+  margin-block: 1rem;
+}
+.historical-tour button {
+  margin: 0.25rem 0.35rem 0.25rem 0;
+}
+.historical-narrative {
+  white-space: pre-line;
+}
+@media (max-width: 40rem) {
+  .historical-viewer {
+    padding: 0.65rem;
+  }
+  .historical-navigation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .historical-stage {
+    height: clamp(16rem, 48vh, 26rem);
+  }
+}
+
+.historical-viewer a {
+  color: var(--accent-primary);
+}
+.historical-viewer button,
+.historical-viewer select {
+  color: var(--text-primary);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+}
+.historical-viewer details > summary {
+  cursor: pointer;
+}
+.historical-viewer :focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.historical-narrative {
+  max-height: 30dvh;
+  overflow: auto;
+}

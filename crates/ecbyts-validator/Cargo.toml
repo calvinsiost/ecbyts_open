@@ -1,0 +1,11 @@
+[package]
+name = "ecbyts-validator"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+description = "Hardened pure-std wasm32-compatible validators for Ecbyts Zero digital twins (VERID dry-run, 1-Lipschitz SDF sphere-tracing, boundary witness compression, Fused-Witness permutation calibration, Subadditive Prophet dispatch, and Minimax Fictitious Play)."
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]

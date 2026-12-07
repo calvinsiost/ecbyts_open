@@ -1,0 +1,10 @@
+node_modules/
+dist/
+target/
+.runtime/
+.npm/
+*.log
+.env
+.env.*
+!.env.example
+media/*.mp4

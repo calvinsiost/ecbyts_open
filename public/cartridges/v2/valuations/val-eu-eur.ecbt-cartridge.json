@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "c5e16e569802e3966aaf6eb22eb9e453e3677c15408701784d29c08ba57f7eca",
+    "sha3-256": "42a93ac58baa86149a4502ad65bf88a08b8100f1d35c25f0fde590a2c1a4334a"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "ZYISBlPfelMANK0sR0T-L0hNPVRK78MLz4CBP5DSvQDC0G4ssj6CirDChW1JFk6xHJpjdZ-AZR77WXLcSbWh7Q"
+  },
+  "manifest": {
+    "cartridgeId": "val-eu-eur",
+    "namespace": "valuation.eu.eur",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 10,
+    "validFromUtc": "2026-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "valuation_schedule",
+    "titleI18nKey": "cartridge.val-eu-eur.title",
+    "fallbackTitle": "Environmental Valuation Schedule — European Union (EUR)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "EEA Environmental Cost Benchmarks & EU ETS Carbon Reference 2026 (editable)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "valuation",
+      "eur",
+      "eu",
+      "eu_ets",
+      "remediation"
+    ]
+  },
+  "payload": {
+    "kind": "valuation_schedule",
+    "scheduleId": "val-eu-eur",
+    "currencyCode": "EUR",
+    "minorUnitExponent": 2,
+    "locale": "de-DE",
+    "unitCosts": {
+      "monitoring_well_install": 580000,
+      "lab_voc_btex_campaign": 44000,
+      "pump_and_treat_m3": 3900,
+      "soil_excavation_disposal_m3": 22000,
+      "native_restoration_ha": 610000,
+      "eudr_polygon_audit": 26000,
+      "carbon_reference_tco2e": 7200
+    },
+    "exceedancePenalties": {
+      "alert_vp": 1400000,
+      "exceeded_vi": 11000000,
+      "critical_receptor": 32000000
+    },
+    "shadowVetoPct": 12,
+    "carryingCapacityCeilingRatio": 0.85,
+    "monetarySchedule": [
+      {
+        "itemKey": "monitoring_well_install",
+        "label": "Groundwater monitoring well installation (12 m)",
+        "amount": {
+          "minorUnits": 580000,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "well",
+        "referenceBasis": "EU hydrogeological engineering benchmark 2026"
+      },
+      {
+        "itemKey": "lab_voc_btex_campaign",
+        "label": "ISO 17025 accredited VOC/BTEX laboratory sample",
+        "amount": {
+          "minorUnits": 44000,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "sample",
+        "referenceBasis": "EU accredited lab benchmark 2026"
+      },
+      {
+        "itemKey": "pump_and_treat_m3",
+        "label": "Groundwater remediation pump-and-treat per m3",
+        "amount": {
+          "minorUnits": 3900,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "EEA remediation benchmark 2026"
+      },
+      {
+        "itemKey": "soil_excavation_disposal_m3",
+        "label": "Excavation and licensed treatment of contaminated soil",
+        "amount": {
+          "minorUnits": 22000,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "EU hazardous soil benchmark 2026"
+      },
+      {
+        "itemKey": "native_restoration_ha",
+        "label": "Native broadleaf restoration and 3-year stewardship",
+        "amount": {
+          "minorUnits": 610000,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "ha",
+        "referenceBasis": "EU Nature Restoration benchmark 2026"
+      },
+      {
+        "itemKey": "eudr_polygon_audit",
+        "label": "EUDR DDS polygon geolocation & 2020-12-31 audit",
+        "amount": {
+          "minorUnits": 26000,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "polygon",
+        "referenceBasis": "EU EUDR compliance benchmark 2026"
+      },
+      {
+        "itemKey": "carbon_reference_tco2e",
+        "label": "EU ETS reference carbon price (tCO2e)",
+        "amount": {
+          "minorUnits": 7200,
+          "currencyCode": "EUR",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "tCO2e",
+        "referenceBasis": "EU ETS 2026 reference benchmark"
+      }
+    ]
+  }
+}

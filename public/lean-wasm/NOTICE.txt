@@ -1,0 +1,12 @@
+Third-Party Notice for public/lean-wasm/lean.js
+
+The WebAssembly Emscripten glue script `lean.js` (SHA-256: 30ae0b6a2febc60c7c3e0aaa742a6ddd1b2a094ea5aa97c5bff09f00070edab3)
+is derived from the Apache-2.0 licensed Lean 4 WebAssembly browser build:
+- Lean 4: https://github.com/leanprover/lean4 (Apache License 2.0)
+- Browser WASM build: https://github.com/cauli/lean4-wasm-in-browser (Apache License 2.0)
+- Commit: 62b6a2291302d4bbeace37642a066b7510d0145c (release tag runtime-62b6a22-editor1)
+
+The large binary artifacts (`lean.wasm` and `snapshots/init.snap`) are NOT committed to Git;
+they are served via object storage / local runtime directory and verified by SHA-256.
+
+Full Apache License, Version 2.0 text: `public/lean-wasm/APACHE-2.0.txt`.

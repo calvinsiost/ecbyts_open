@@ -1,0 +1,46 @@
+{
+  "name": "ecbyts-zero",
+  "version": "0.0.84",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Clean-room modular reimplementation of the ecbyts 3D environmental and occupational digital twin platform (zero legacy code reuse).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4174",
+    "api": "node --experimental-strip-types server/index.ts",
+    "start:prod": "node --experimental-strip-types server/index.ts",
+    "verify:prod-wiring": "node --experimental-strip-types scripts/verify-prod-deploy-wiring.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test \"tests/**/*.test.ts\"",
+    "verify:clean-room": "node scripts/verify-clean-room.mjs",
+    "verify:16-locales": "node scripts/verify-16-locales-visual.mjs",
+    "verify:boundaries": "node --experimental-strip-types scripts/verify-module-boundaries.mjs",
+    "verify:cartridges": "node --experimental-strip-types scripts/verify-cartridges.mjs",
+    "verify:dist-isolation": "node --experimental-strip-types scripts/verify-dist-isolation.mjs",
+    "verify:formal-sync": "node --experimental-strip-types scripts/verify-formal-lean4.mjs --check-sync",
+    "verify:release-class": "node scripts/release-class-gate.mjs --check",
+    "verify:ui-density": "node scripts/verify-ui-density.mjs",
+    "gate": "npm run verify:clean-room && npm run typecheck && npm test && npm run build && npm run verify:dist-isolation",
+    "gate:all": "node --experimental-strip-types scripts/aaoa-full-gate.mjs",
+    "gate:product-e2e": "node scripts/verify-product-e2e.mjs",
+    "audit:deps": "npm audit --omit=dev --audit-level=high"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@wllama/wllama": "4.0.0",
+    "pg": "^8.23.1",
+    "preact": "^10.26.4",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.1",
+    "@types/node": "^22.13.10",
+    "@types/pg": "^8.23.1",
+    "@types/three": "^0.174.0",
+    "playwright-core": "^1.65.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.2"
+  }
+}

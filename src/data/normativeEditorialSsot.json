@@ -1,0 +1,1122 @@
+{
+  "schemaVersion": "ecbt.normative-editorial-ssot/1.0.0",
+  "verifiedAtUtc": "2026-12-04T00:00:00Z",
+  "instruments": {
+    "conama420": {
+      "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+      "edition": "DOU nº 249, de 30/12/2009, pp. 81-84"
+    },
+    "cetesbDd125": {
+      "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+      "edition": "DOE-SP Executivo Seção I, de 15/12/2021"
+    }
+  },
+  "substances": [
+    {
+      "substanceKey": "benzene",
+      "substanceName": "Benzeno",
+      "casNumber": "71-43-2",
+      "group": "BTEX",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.03,
+          "soilAgriculturalViMgKg": 0.06,
+          "soilResidentialViMgKg": 0.08,
+          "soilIndustrialViMgKg": 0.15
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.002,
+          "soilAgriculturalViMgKg": 0.02,
+          "soilResidentialViMgKg": 0.08,
+          "soilIndustrialViMgKg": 0.2
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Benzeno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "toluene",
+      "substanceName": "Tolueno",
+      "casNumber": "108-88-3",
+      "group": "BTEX",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 700,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.14,
+          "soilAgriculturalViMgKg": 30,
+          "soilResidentialViMgKg": 30,
+          "soilIndustrialViMgKg": 75
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 30,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.9,
+          "soilAgriculturalViMgKg": 5.6,
+          "soilResidentialViMgKg": 14,
+          "soilIndustrialViMgKg": 80
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Tolueno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "ethylbenzene",
+      "substanceName": "Etilbenzeno",
+      "casNumber": "100-41-4",
+      "group": "BTEX",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 300,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 6.2,
+          "soilAgriculturalViMgKg": 35,
+          "soilResidentialViMgKg": 40,
+          "soilIndustrialViMgKg": 95
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 300,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.03,
+          "soilAgriculturalViMgKg": 0.2,
+          "soilResidentialViMgKg": 0.6,
+          "soilIndustrialViMgKg": 1.4
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Etilbenzeno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "xylenes",
+      "substanceName": "Xilenos Totais",
+      "casNumber": "1330-20-7",
+      "group": "BTEX",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 500,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.13,
+          "soilAgriculturalViMgKg": 25,
+          "soilResidentialViMgKg": 30,
+          "soilIndustrialViMgKg": 70
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 500,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.03,
+          "soilAgriculturalViMgKg": 12,
+          "soilResidentialViMgKg": 3.2,
+          "soilIndustrialViMgKg": 19
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos aromáticos voláteis · Xilenos · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "benzo_a_pyrene",
+      "substanceName": "Benzo[a]pireno",
+      "casNumber": "50-32-8",
+      "group": "HPA",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 0.7,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.052,
+          "soilAgriculturalViMgKg": 0.4,
+          "soilResidentialViMgKg": 1.5,
+          "soilIndustrialViMgKg": 3.5
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 0.4,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.1,
+          "soilAgriculturalViMgKg": 0.2,
+          "soilResidentialViMgKg": 0.8,
+          "soilIndustrialViMgKg": 2.7
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Benzo(a)pireno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "naphthalene",
+      "substanceName": "Naftaleno",
+      "casNumber": "91-20-3",
+      "group": "HPA",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 140,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.12,
+          "soilAgriculturalViMgKg": 30,
+          "soilResidentialViMgKg": 60,
+          "soilIndustrialViMgKg": 90
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 60,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.7,
+          "soilAgriculturalViMgKg": 1.1,
+          "soilResidentialViMgKg": 1.8,
+          "soilIndustrialViMgKg": 5.9
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Hidrocarbonetos policíclicos aromáticos · Naftaleno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "trichloroethene",
+      "substanceName": "Tricloroeteno (TCE)",
+      "casNumber": "79-01-6",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 70,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.0078,
+          "soilAgriculturalViMgKg": 7,
+          "soilResidentialViMgKg": 7,
+          "soilIndustrialViMgKg": 22
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tricloroeteno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 4,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.004,
+          "soilAgriculturalViMgKg": 0.03,
+          "soilResidentialViMgKg": 0.04,
+          "soilIndustrialViMgKg": 0.2
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Etanos e etenos clorados · Tricloroeteno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "tetrachloroethene",
+      "substanceName": "Tetracloroeteno (PCE)",
+      "casNumber": "127-18-4",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 40,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.054,
+          "soilAgriculturalViMgKg": 4,
+          "soilResidentialViMgKg": 5,
+          "soilIndustrialViMgKg": 13
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Tetracloroeteno · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 40,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.03,
+          "soilAgriculturalViMgKg": 0.6,
+          "soilResidentialViMgKg": 0.8,
+          "soilIndustrialViMgKg": 4.6
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Etanos e etenos clorados · Tetracloroeteno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "cis_1_2_dce",
+      "substanceName": "cis-1,2-Dicloroeteno",
+      "casNumber": "156-59-2",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 50,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": 1.5,
+          "soilResidentialViMgKg": 2.5,
+          "soilIndustrialViMgKg": 4
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos halogenados · cis-1,2-Dicloroeteno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos halogenados · cis-1,2-Dicloroeteno · Solo VP (-)",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos halogenados · cis-1,2-Dicloroeteno · Solo VI Agrícola (-)",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos halogenados · cis-1,2-Dicloroeteno · Solo VI Residencial (-)",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos halogenados · cis-1,2-Dicloroeteno · Solo VI Industrial (-)"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 50,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.01,
+          "soilAgriculturalViMgKg": 0.08,
+          "soilResidentialViMgKg": 0.2,
+          "soilIndustrialViMgKg": 1.1
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Etanos e etenos clorados · cis-1,2-Dicloroeteno · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "vinyl_chloride",
+      "substanceName": "Cloreto de Vinila",
+      "casNumber": "75-01-4",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.003,
+          "soilAgriculturalViMgKg": 0.005,
+          "soilResidentialViMgKg": 0.003,
+          "soilIndustrialViMgKg": 0.008
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos halogenados · Cloreto de vinila · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 0.5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.0002,
+          "soilAgriculturalViMgKg": 0.001,
+          "soilResidentialViMgKg": 0.01,
+          "soilIndustrialViMgKg": 0.03
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Etanos e etenos clorados · Cloreto de vinila · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "dichloroethane_1_2",
+      "substanceName": "1,2-Dicloroetano",
+      "casNumber": "107-06-2",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 10,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.075,
+          "soilAgriculturalViMgKg": 0.15,
+          "soilResidentialViMgKg": 0.25,
+          "soilIndustrialViMgKg": 0.5
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Hidrocarbonetos halogenados · 1,2-Dicloroetano · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.001,
+          "soilAgriculturalViMgKg": 0.01,
+          "soilResidentialViMgKg": 0.03,
+          "soilIndustrialViMgKg": 0.09
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Etanos e etenos clorados · 1,2-Dicloroetano · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "chloroform",
+      "substanceName": "Clorofórmio (Triclorometano)",
+      "casNumber": "67-66-3",
+      "group": "Solvente Clorado",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 200,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 1.75,
+          "soilAgriculturalViMgKg": 3.5,
+          "soilResidentialViMgKg": 5,
+          "soilIndustrialViMgKg": 8.5
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Solo VRQ (na)",
+          "soilVpMgKg": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Metanos halogenados · Triclorometano (Clorofórmio) · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 300,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.06,
+          "soilAgriculturalViMgKg": 0.1,
+          "soilResidentialViMgKg": 0.8,
+          "soilIndustrialViMgKg": 4.5
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Metanos clorados · Clorofórmio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Metanos clorados · Clorofórmio · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Metanos clorados · Clorofórmio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Metanos clorados · Clorofórmio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Metanos clorados · Clorofórmio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Metanos clorados · Clorofórmio · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "lead",
+      "substanceName": "Chumbo",
+      "casNumber": "7439-92-1",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 10,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 72,
+          "soilAgriculturalViMgKg": 180,
+          "soilResidentialViMgKg": 300,
+          "soilIndustrialViMgKg": 900
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Chumbo · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Chumbo · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Chumbo · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Chumbo · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Chumbo · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Chumbo · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 10,
+          "soilVrMgKg": 17,
+          "soilVpMgKg": 72,
+          "soilAgriculturalViMgKg": 150,
+          "soilResidentialViMgKg": 240,
+          "soilIndustrialViMgKg": 4400
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Chumbo · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Chumbo · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Chumbo · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Chumbo · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Chumbo · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Chumbo · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "arsenic",
+      "substanceName": "Arsênio",
+      "casNumber": "7440-38-2",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 10,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 15,
+          "soilAgriculturalViMgKg": 35,
+          "soilResidentialViMgKg": 55,
+          "soilIndustrialViMgKg": 150
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Arsênio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Arsênio · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Arsênio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Arsênio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Arsênio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Arsênio · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 10,
+          "soilVrMgKg": 3.5,
+          "soilVpMgKg": 15,
+          "soilAgriculturalViMgKg": 35,
+          "soilResidentialViMgKg": 55,
+          "soilIndustrialViMgKg": 150
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Arsênio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Arsênio · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Arsênio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Arsênio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Arsênio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Arsênio · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "barium",
+      "substanceName": "Bário",
+      "casNumber": "7440-39-3",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 700,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 150,
+          "soilAgriculturalViMgKg": 300,
+          "soilResidentialViMgKg": 500,
+          "soilIndustrialViMgKg": 750
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Bário · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Bário · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Bário · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Bário · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Bário · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Bário · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 700,
+          "soilVrMgKg": 75,
+          "soilVpMgKg": 120,
+          "soilAgriculturalViMgKg": 500,
+          "soilResidentialViMgKg": 1300,
+          "soilIndustrialViMgKg": 7300
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Bário · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Bário · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Bário · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Bário · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Bário · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Bário · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "cadmium",
+      "substanceName": "Cádmio",
+      "casNumber": "7440-43-9",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 5,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 1.3,
+          "soilAgriculturalViMgKg": 3,
+          "soilResidentialViMgKg": 8,
+          "soilIndustrialViMgKg": 20
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Cádmio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Cádmio · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Cádmio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Cádmio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Cádmio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Cádmio · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 3,
+          "soilVrMgKg": 0.5,
+          "soilVpMgKg": 1.3,
+          "soilAgriculturalViMgKg": 3.6,
+          "soilResidentialViMgKg": 14,
+          "soilIndustrialViMgKg": 160
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Cádmio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Cádmio · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Cádmio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Cádmio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Cádmio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Cádmio · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "cr_total",
+      "substanceName": "Cromo Total",
+      "casNumber": "7440-47-3",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 50,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 75,
+          "soilAgriculturalViMgKg": 150,
+          "soilResidentialViMgKg": 300,
+          "soilIndustrialViMgKg": 400
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Crômio (total) · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Crômio · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Crômio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Crômio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Crômio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Crômio · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 50,
+          "soilVrMgKg": 40,
+          "soilVpMgKg": 75,
+          "soilAgriculturalViMgKg": 150,
+          "soilResidentialViMgKg": 300,
+          "soilIndustrialViMgKg": 400
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Crômio total · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Crômio total · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Crômio total · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Crômio total · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Crômio total · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Crômio total · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "chromium_vi",
+      "substanceName": "Cromo Hexavalente",
+      "casNumber": "18540-29-9",
+      "group": "Metal / Metaloide",
+      "sourceOverride": "CETESB DD 125/2021/E (não listado separadamente em CONAMA 420/2009)",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": null,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": null,
+          "soilResidentialViMgKg": null,
+          "soilIndustrialViMgKg": null
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Crômio hexavalente · Água Subterrânea VI (-; 50 µg/L pertence ao Crômio total)",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Crômio hexavalente · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Crômio hexavalente · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Crômio hexavalente · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Crômio hexavalente · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Crômio hexavalente · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": null,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": 0.4,
+          "soilResidentialViMgKg": 3.2,
+          "soilIndustrialViMgKg": 10
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Água Subterrânea VI (-; 50 µg/L pertence ao Crômio total)",
+          "soilVrMgKg": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Solo VP (-)",
+          "soilAgriculturalViMgKg": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Tabela 2 Inorgânicos · Crômio VI · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "copper",
+      "substanceName": "Cobre",
+      "casNumber": "7440-50-8",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 2000,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 60,
+          "soilAgriculturalViMgKg": 200,
+          "soilResidentialViMgKg": 400,
+          "soilIndustrialViMgKg": 600
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Cobre · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Cobre · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Cobre · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Cobre · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Cobre · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Cobre · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 2000,
+          "soilVrMgKg": 35,
+          "soilVpMgKg": 60,
+          "soilAgriculturalViMgKg": 760,
+          "soilResidentialViMgKg": 2100,
+          "soilIndustrialViMgKg": 10000
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Cobre · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Cobre · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Cobre · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Cobre · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Cobre · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Cobre · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "mercury",
+      "substanceName": "Mercúrio",
+      "casNumber": "7439-97-6",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 1,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 0.5,
+          "soilAgriculturalViMgKg": 12,
+          "soilResidentialViMgKg": 36,
+          "soilIndustrialViMgKg": 70
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Mercúrio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Mercúrio · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Mercúrio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Mercúrio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Mercúrio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Mercúrio · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 1,
+          "soilVrMgKg": 0.05,
+          "soilVpMgKg": 0.5,
+          "soilAgriculturalViMgKg": 1.2,
+          "soilResidentialViMgKg": 0.9,
+          "soilIndustrialViMgKg": 7
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Mercúrio · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Mercúrio · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Mercúrio · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Mercúrio · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Mercúrio · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Mercúrio · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "nickel",
+      "substanceName": "Níquel",
+      "casNumber": "7440-02-0",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 20,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 30,
+          "soilAgriculturalViMgKg": 70,
+          "soilResidentialViMgKg": 100,
+          "soilIndustrialViMgKg": 130
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Níquel · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Níquel · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Níquel · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Níquel · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Níquel · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Níquel · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 70,
+          "soilVrMgKg": 13,
+          "soilVpMgKg": 30,
+          "soilAgriculturalViMgKg": 190,
+          "soilResidentialViMgKg": 480,
+          "soilIndustrialViMgKg": 3800
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Níquel · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Níquel · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Níquel · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Níquel · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Níquel · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Níquel · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "zinc",
+      "substanceName": "Zinco",
+      "casNumber": "7440-66-6",
+      "group": "Metal / Metaloide",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 1050,
+          "soilVrMgKg": null,
+          "soilVpMgKg": 300,
+          "soilAgriculturalViMgKg": 450,
+          "soilResidentialViMgKg": 1000,
+          "soilIndustrialViMgKg": 2000
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Zinco · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Zinco · Solo VRQ (E — definido pelo Estado)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Zinco · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Zinco · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Zinco · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Zinco · Solo VI Industrial"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 1800,
+          "soilVrMgKg": 60,
+          "soilVpMgKg": 86,
+          "soilAgriculturalViMgKg": 1900,
+          "soilResidentialViMgKg": 7000,
+          "soilIndustrialViMgKg": 10000
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Zinco · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Zinco · Solo VRQ",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Zinco · Solo VP",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Zinco · Solo VI Agrícola",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Zinco · Solo VI Residencial",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Zinco · Solo VI Industrial"
+        }
+      }
+    },
+    {
+      "substanceKey": "nitrate",
+      "substanceName": "Nitrato (como N)",
+      "casNumber": "14797-55-8",
+      "group": "Inorgânico",
+      "conama420": {
+        "edition": "DOU nº 249, de 30/12/2009, pp. 81-84",
+        "officialInstrument": "Resolução CONAMA nº 420/2009, Anexo II",
+        "values": {
+          "groundwaterViUgL": 10000,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": null,
+          "soilResidentialViMgKg": null,
+          "soilIndustrialViMgKg": null
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo II · Inorgânicos · Nitrato (como N) · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo II · Inorgânicos · Nitrato (como N) · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo II · Inorgânicos · Nitrato (como N) · Solo VP (-)",
+          "soilAgriculturalViMgKg": "Anexo II · Inorgânicos · Nitrato (como N) · Solo VI Agrícola (-)",
+          "soilResidentialViMgKg": "Anexo II · Inorgânicos · Nitrato (como N) · Solo VI Residencial (-)",
+          "soilIndustrialViMgKg": "Anexo II · Inorgânicos · Nitrato (como N) · Solo VI Industrial (-)"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOE-SP Executivo Seção I, de 15/12/2021",
+        "officialInstrument": "Decisão de Diretoria CETESB nº 125/2021/E, Anexo Único",
+        "values": {
+          "groundwaterViUgL": 10000,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": null,
+          "soilResidentialViMgKg": null,
+          "soilIndustrialViMgKg": null
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Anexo Único · Inorgânicos · Nitrato (como N) · Água Subterrânea VI",
+          "soilVrMgKg": "Anexo Único · Inorgânicos · Nitrato (como N) · Solo VRQ (-)",
+          "soilVpMgKg": "Anexo Único · Inorgânicos · Nitrato (como N) · Solo VP (-)",
+          "soilAgriculturalViMgKg": "Anexo Único · Inorgânicos · Nitrato (como N) · Solo VI Agrícola (-)",
+          "soilResidentialViMgKg": "Anexo Único · Inorgânicos · Nitrato (como N) · Solo VI Residencial (-)",
+          "soilIndustrialViMgKg": "Anexo Único · Inorgânicos · Nitrato (como N) · Solo VI Industrial (-)"
+        }
+      }
+    },
+    {
+      "substanceKey": "fluoride",
+      "substanceName": "Fluoreto (F⁻)",
+      "casNumber": "16984-48-8",
+      "group": "Inorgânico",
+      "sourceOverride": "CONAMA 396/2008 / Portaria GM/MS 888/2021 (não listado em CONAMA 420/2009 ou CETESB DD 125/2021)",
+      "conama420": {
+        "edition": "DOU nº 95, de 21/05/2021 (Portaria GM/MS 888/2021) / CONAMA 396/2008",
+        "officialInstrument": "CONAMA 396/2008 / Portaria GM/MS 888/2021 (não listado em CONAMA 420/2009 ou CETESB DD 125/2021)",
+        "values": {
+          "groundwaterViUgL": null,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": null,
+          "soilResidentialViMgKg": null,
+          "soilIndustrialViMgKg": null
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Não listado em CONAMA 420/2009 Anexo II (referência potabilidade 1500 µg/L em CONAMA 396/2008 / Portaria GM/MS 888/2021)",
+          "soilVrMgKg": "Sem VRQ tabelado para solo (-)",
+          "soilVpMgKg": "Sem VP tabelado para solo (-)",
+          "soilAgriculturalViMgKg": "Sem VI Agrícola tabelado para solo (-)",
+          "soilResidentialViMgKg": "Sem VI Residencial tabelado para solo (-)",
+          "soilIndustrialViMgKg": "Sem VI Industrial tabelado para solo (-)"
+        }
+      },
+      "cetesbDd125": {
+        "edition": "DOU nº 95, de 21/05/2021 (Portaria GM/MS 888/2021) / CONAMA 396/2008",
+        "officialInstrument": "CONAMA 396/2008 / Portaria GM/MS 888/2021 (não listado em CONAMA 420/2009 ou CETESB DD 125/2021)",
+        "values": {
+          "groundwaterViUgL": null,
+          "soilVrMgKg": null,
+          "soilVpMgKg": null,
+          "soilAgriculturalViMgKg": null,
+          "soilResidentialViMgKg": null,
+          "soilIndustrialViMgKg": null
+        },
+        "sourceCellRef": {
+          "groundwaterViUgL": "Portaria GM/MS 888/2021 Anexo XX VMP Potabilidade (1,5 mg/L = 1500 µg/L) aplicável via CETESB DD 125 Art. 2º",
+          "soilVrMgKg": "Sem VRQ tabelado para solo (-)",
+          "soilVpMgKg": "Sem VP tabelado para solo (-)",
+          "soilAgriculturalViMgKg": "Sem VI Agrícola tabelado para solo (-)",
+          "soilResidentialViMgKg": "Sem VI Residencial tabelado para solo (-)",
+          "soilIndustrialViMgKg": "Sem VI Industrial tabelado para solo (-)"
+        }
+      }
+    }
+  ]
+}

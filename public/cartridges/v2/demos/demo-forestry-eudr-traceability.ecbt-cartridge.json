@@ -1,0 +1,216 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "6b7a44ca398a90a17e8c33accd2199df2ee1a1481f155bd4d5edea208fa34bfc",
+    "sha3-256": "83115963f100c66b1be09f103f8746694ed4e54585bfa4e3881eb50df60404a8"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "1wfiz82KuREBWZI3wXS0wIW8LHafxNGJ4WHynskYZQ6_0OJHhefJIw4CTqjR9Tpwb_b5QuwWw_MA2tLnVoPEwQ"
+  },
+  "manifest": {
+    "cartridgeId": "demo-forestry-eudr-traceability",
+    "namespace": "demo.forestry.eudr_traceability",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 5,
+    "validFromUtc": "2026-12-03T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "demo_world",
+    "titleI18nKey": "cartridge.demo-forestry-eudr-traceability.title",
+    "fallbackTitle": "Demo 3D — Rastreabilidade EUDR (Polígonos EPSG:4326 & Corte 2020)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Cenário sintético ilustrativo de diligência devida sob Regulamento (UE) 2023/1115",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "demo",
+      "sandbox",
+      "eudr",
+      "epsg4326",
+      "traceability"
+    ]
+  },
+  "payload": {
+    "kind": "demo_world",
+    "demoId": "demo-forestry-eudr-traceability",
+    "baseBlueprintCartridgeId": "forestry-eudr-traceability",
+    "attachedRulePackIds": [
+      "eu-csrd-eudr",
+      "br-car-lei-12651"
+    ],
+    "valuationScheduleId": "val-eu-eur",
+    "disclaimerPtBr": "Cenário fictício e sintético de rastreabilidade EUDR (EPSG:4326 e linha de corte 2020-12-31); polígonos e lotes são exclusivamente ilustrativos.",
+    "disclaimerEnUs": "Fictional synthetic 3D sandbox demonstration of EUDR geolocation polygon traceability and 2020-12-31 cutoff verification.",
+    "routeFlows": [
+      {
+        "id": "rf-eudr-1",
+        "fromElementId": "eudr-poligono-01",
+        "toElementId": "eudr-armazem-segregado",
+        "streamKind": "process_solid",
+        "label": "Lote segregado vinculado a polígono EPSG:4326"
+      }
+    ],
+    "snapshot": {
+      "projectId": "demo-forestry-eudr-traceability",
+      "title": "Cooperativa Modelo — Rastreabilidade EUDR (Demo Sintética)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 4326,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "SANDBOX_DEMO",
+      "domainCartridgeId": "forestry-eudr-traceability",
+      "elements": [
+        {
+          "id": "eudr-poligono-01",
+          "partitionId": "part-eudr-plots",
+          "family": "engineered_structure",
+          "label": "Polígono Produção P-01 (EPSG:4326 · Corte 2020-12-31 OK)",
+          "position": {
+            "x": -20,
+            "y": 12,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 22,
+            "depth": 18,
+            "height": 6
+          },
+          "attributes": {
+            "assemblyKind": "eudr_production_polygon",
+            "areaHa": 18.5,
+            "crsEpsg": 4326,
+            "cutoff2020Verified": true,
+            "commodityCodeHs": "0901"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "eudr-poligono-02",
+          "partitionId": "part-eudr-plots",
+          "family": "engineered_structure",
+          "label": "Polígono Produção P-02 (EPSG:4326 · Corte 2020-12-31 OK)",
+          "position": {
+            "x": 14,
+            "y": 14,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 20,
+            "depth": 16,
+            "height": 6
+          },
+          "attributes": {
+            "assemblyKind": "eudr_production_polygon",
+            "areaHa": 12.2,
+            "crsEpsg": 4326,
+            "cutoff2020Verified": true,
+            "commodityCodeHs": "0901"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "eudr-armazem-segregado",
+          "partitionId": "part-eudr-custody",
+          "family": "engineered_structure",
+          "label": "Unidade de Beneficiamento e Segregação de Lotes (DDS)",
+          "position": {
+            "x": 0,
+            "y": -14,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 16,
+            "depth": 12,
+            "height": 7
+          },
+          "attributes": {
+            "assemblyKind": "custody_aggregation_hub",
+            "ddsReferenceNumber": "DEMO-DDS-2026-0001",
+            "segregationMode": "identity_preserved"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "eudr-ancora-satelital",
+          "partitionId": "part-eudr-mrv",
+          "family": "iot_sensor",
+          "label": "Âncora Satelital Sentinel-2 (Baseline 2020-12-31)",
+          "position": {
+            "x": -2,
+            "y": 4,
+            "z": 9
+          },
+          "dimensions": {
+            "width": 2,
+            "depth": 2,
+            "height": 3
+          },
+          "attributes": {
+            "assemblyKind": "satellite_verification_anchor",
+            "sensorConstellation": "Sentinel-2",
+            "cutoffDateIso": "2020-12-31"
+          },
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "observations": [
+        {
+          "id": "obs-demo-eudr-1",
+          "elementId": "eudr-poligono-01",
+          "campaignCode": "DEMO-EUDR-2026",
+          "sampledAtIso": "2026-11-19T12:00:00Z",
+          "substanceKey": "polygon_geolocation_traceability",
+          "matrix": "land_registry",
+          "concentration": 100,
+          "unit": "%",
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "cond-demo-eudr-1",
+          "code": "DDS-EUDR-01/2026",
+          "phase": "LO",
+          "description": "Verificação pré-embarque de polígonos EPSG:4326 e sobreposição zero com alertas pós-2020-12-31.",
+          "dueAtIso": "2027-04-30T23:59:59Z",
+          "completedRatio": 0.95,
+          "gravity": 5,
+          "urgency": 4,
+          "tendency": 3,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "ghgInputs": [
+        {
+          "id": "ghg-demo-eudr-1",
+          "scope": 3,
+          "category": "Transporte segregado fazenda-porto",
+          "quantity": 4800,
+          "unit": "tkm",
+          "emissionFactorKgCo2ePerUnit": 0.095,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "lcaInputs": [
+        {
+          "stageName": "Beneficiamento segregado e rastreabilidade de lote",
+          "massKg": 35000,
+          "gwpKgCo2ePerKg": 0.21,
+          "waterLitersPerKg": 1.8,
+          "energyMjPerKg": 2.6,
+          "dataOrigin": "synthetic_demo"
+        }
+      ]
+    }
+  }
+}

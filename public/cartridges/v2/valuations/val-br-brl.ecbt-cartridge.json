@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "f74203310d017a6663f92b09593ba3c3337b5b4e7d2fada229774db01933f01a",
+    "sha3-256": "f07cfec3fc15df311873bb652bdde501af880ee1510ab00a93e0dffae541561b"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "o2SPe9o5vlpTcyTrp7Yhl4B-muQQQ3cnJrtatDjSSHK-BiCpqXM3DHh8bOW9_77mQUmM3HGtaaJkZXlNkQSCDg"
+  },
+  "manifest": {
+    "cartridgeId": "val-br-brl",
+    "namespace": "valuation.br.brl",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 10,
+    "validFromUtc": "2026-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "valuation_schedule",
+    "titleI18nKey": "cartridge.val-br-brl.title",
+    "fallbackTitle": "Tabela de Valoração Ambiental — Brasil (BRL)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Referencial Técnico SINAPI/IBGE e Mercado Ambiental Brasileiro 2026 (valores ilustrativos editáveis)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "valuation",
+      "brl",
+      "brazil",
+      "remediation",
+      "restoration"
+    ]
+  },
+  "payload": {
+    "kind": "valuation_schedule",
+    "scheduleId": "val-br-brl",
+    "currencyCode": "BRL",
+    "minorUnitExponent": 2,
+    "locale": "pt-BR",
+    "unitCosts": {
+      "monitoring_well_install": 1850000,
+      "lab_voc_btex_campaign": 245000,
+      "pump_and_treat_m3": 14500,
+      "soil_excavation_disposal_m3": 68000,
+      "native_restoration_ha": 2250000,
+      "eudr_polygon_audit": 95000,
+      "carbon_reference_tco2e": 8500
+    },
+    "exceedancePenalties": {
+      "alert_vp": 2500000,
+      "exceeded_vi": 18500000,
+      "critical_receptor": 45000000
+    },
+    "shadowVetoPct": 12,
+    "carryingCapacityCeilingRatio": 0.85,
+    "monetarySchedule": [
+      {
+        "itemKey": "monitoring_well_install",
+        "label": "Perfuração e instalação de poço piezométrico (12 m)",
+        "amount": {
+          "minorUnits": 1850000,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "well",
+        "referenceBasis": "Referencial engenharia GAC BR 2026"
+      },
+      {
+        "itemKey": "lab_voc_btex_campaign",
+        "label": "Campanha laboratorial BTEX + VOC acreditada ISO 17025",
+        "amount": {
+          "minorUnits": 245000,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "sample",
+        "referenceBasis": "Referencial laboratorial BR 2026"
+      },
+      {
+        "itemKey": "pump_and_treat_m3",
+        "label": "Bombeamento e tratamento de água subterrânea",
+        "amount": {
+          "minorUnits": 14500,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "Referencial remediação hidráulica BR 2026"
+      },
+      {
+        "itemKey": "soil_excavation_disposal_m3",
+        "label": "Escavação e destinação licenciada de solo contaminado",
+        "amount": {
+          "minorUnits": 68000,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "Referencial aterro industrial Classe I BR 2026"
+      },
+      {
+        "itemKey": "native_restoration_ha",
+        "label": "Restauração ecológica de mata nativa (plantio + 3 anos)",
+        "amount": {
+          "minorUnits": 2250000,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "ha",
+        "referenceBasis": "Referencial Pacto pela Restauração BR 2026"
+      },
+      {
+        "itemKey": "eudr_polygon_audit",
+        "label": "Auditoria geodésica e satelital de polígono EUDR",
+        "amount": {
+          "minorUnits": 95000,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "polygon",
+        "referenceBasis": "Referencial geoprocessamento BR 2026"
+      },
+      {
+        "itemKey": "carbon_reference_tco2e",
+        "label": "Preço interno de referência de carbono (tCO2e)",
+        "amount": {
+          "minorUnits": 8500,
+          "currencyCode": "BRL",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "tCO2e",
+        "referenceBasis": "Referencial voluntário/interno BR 2026"
+      }
+    ]
+  }
+}

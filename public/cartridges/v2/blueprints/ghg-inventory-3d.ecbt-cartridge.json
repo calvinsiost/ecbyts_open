@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "c24ee39213924a55a6046bc866a842a3e6d15bea8e482902e05cc0bbfd5c76d8",
+    "sha3-256": "107b2ed793c490585ca65fec21fc3895a5c9994596c64779f70c8eabf60abb16"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "in3tDUxxNT_IE_9I8ZISg8LJ5U645mRGPQFdbsIOnAsa6xzVQ2-JWXlPpsYjgLC4Z15t2JOC-6wALwRqr_Lzlw"
+  },
+  "manifest": {
+    "cartridgeId": "ghg-inventory-3d",
+    "namespace": "domain.climate.ghg_inventory_3d",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2018-12-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.ghg-inventory-3d.title",
+    "fallbackTitle": "Inventário GEE 3D (Escopos 1, 2 e 3)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "ABNT NBR ISO 14064-1:2022 / ISO 14064-1:2018 & IPCC AR6 (2021)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "gee",
+      "iso14064",
+      "ipcc_ar6",
+      "scope1",
+      "scope2",
+      "scope3"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "ghg-inventory-3d",
+    "sectorCode": "ghg_inventory_3d",
+    "macroGroup": "climate_and_energy",
+    "verticalDomainId": "atmospheric_emissions",
+    "defaultTerrainStyle": "industrial_site",
+    "defaultAtmosphere": "aerial",
+    "defaultCrsEpsg": 31983,
+    "summaryPtBr": "Estrutura limpa de inventário corporativo de gases de efeito estufa em 3D conforme ABNT NBR ISO 14064-1 e fatores IPCC AR6, cobrindo Escopo 1 (frota e caldeiras), Escopo 2 (subestação elétrica), Escopo 3 (resíduos e logística) e remoções florestais.",
+    "summaryEnUs": "Clean 3D organizational greenhouse gas inventory blueprint aligned with ISO 14064-1:2018 and IPCC AR6 factors across Scope 1 (fleet, boilers), Scope 2 (substation power), Scope 3 (waste, value chain), and forest removals.",
+    "recommendedRulePackIds": [
+      "global-iso-14064-14040",
+      "eu-csrd-eudr"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.global.iso_14064_14040",
+      "normative.eu.csrd_eudr"
+    ],
+    "layers": [
+      {
+        "layerKey": "scope1_stationary",
+        "label": "Escopo 1 · Combustão Estacionária (Caldeiras)",
+        "colorHex": "#dc2626",
+        "defaultVisible": true,
+        "category": "scope_1"
+      },
+      {
+        "layerKey": "scope1_mobile",
+        "label": "Escopo 1 · Frota Móvel",
+        "colorHex": "#ea580c",
+        "defaultVisible": true,
+        "category": "scope_1"
+      },
+      {
+        "layerKey": "scope2_electricity",
+        "label": "Escopo 2 · Subestação e Energia Adquirida",
+        "colorHex": "#eab308",
+        "defaultVisible": true,
+        "category": "scope_2"
+      },
+      {
+        "layerKey": "scope3_waste_logistics",
+        "label": "Escopo 3 · Resíduos e Cadeia de Valor",
+        "colorHex": "#7c3aed",
+        "defaultVisible": true,
+        "category": "scope_3"
+      },
+      {
+        "layerKey": "biogenic_removals",
+        "label": "Remoções Florestais e Sumidouros",
+        "colorHex": "#15803d",
+        "defaultVisible": true,
+        "category": "removals"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_boiler_stack",
+        "label": "Caldeira Industrial / Chaminé (Escopo 1)",
+        "family": "emission_source",
+        "defaultDimensions": {
+          "width": 10,
+          "depth": 8,
+          "height": 14
+        },
+        "requiredAttributes": [
+          "scope",
+          "fuelType",
+          "thermalCapacityMw"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "industrial_boiler_stack",
+          "scope": 1
+        }
+      },
+      {
+        "archetypeId": "tpl_fleet_yard",
+        "label": "Pátio de Frota Móvel (Escopo 1)",
+        "family": "emission_source",
+        "defaultDimensions": {
+          "width": 16,
+          "depth": 12,
+          "height": 4
+        },
+        "requiredAttributes": [
+          "scope",
+          "vehicleCount",
+          "fuelType"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "mobile_fleet_depot",
+          "scope": 1
+        }
+      },
+      {
+        "archetypeId": "tpl_substation",
+        "label": "Subestação Elétrica (Escopo 2)",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 14,
+          "depth": 10,
+          "height": 6
+        },
+        "requiredAttributes": [
+          "scope",
+          "annualMwh"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "substation_230kv",
+          "scope": 2
+        }
+      },
+      {
+        "archetypeId": "tpl_waste_bay",
+        "label": "Central de Resíduos (Escopo 3)",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 12,
+          "depth": 10,
+          "height": 4.5
+        },
+        "requiredAttributes": [
+          "scope",
+          "disposalRoute"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "waste_transfer_station",
+          "scope": 3
+        }
+      },
+      {
+        "archetypeId": "tpl_forest_sink",
+        "label": "Talhão de Remoção Florestal",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 16,
+          "depth": 40,
+          "height": 11
+        },
+        "requiredAttributes": [
+          "areaHa"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "carbon_removal_forest"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "ghg-iso14064-annual",
+        "codePrefix": "ISO14064",
+        "phase": "LO",
+        "descriptionTemplate": "Consolidação anual do inventário de emissões e remoções GEE (Escopos 1, 2 e 3) sob ISO 14064-1:2018.",
+        "defaultGravity": 4,
+        "defaultUrgency": 3,
+        "defaultTendency": 3
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-ghg-inventory-3d",
+      "title": "Novo Projeto — Inventário GEE 3D (ISO 14064-1)",
+      "vertical": "atmospheric_emissions",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

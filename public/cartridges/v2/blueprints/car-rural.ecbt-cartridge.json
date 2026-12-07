@@ -1,0 +1,245 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "a31b818d65f2be573dfcccf8b577c225c10e49d058da75cc07c0704c9b841fb4",
+    "sha3-256": "0d7f53fa7f32726b465553ac08a3695bfc32f50b74c73fd76113ac31d2a7a298"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "HRJHwCBqXXJnBjeN1o3fKIHvRIOITZLI7CxelBqJIqUB8p6eLHs8byhVy6JamudH-FYjTkp_jmjSgMe1qI1yJg"
+  },
+  "manifest": {
+    "cartridgeId": "car-rural",
+    "namespace": "domain.land_registry.car_rural",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2012-05-28T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.car-rural.title",
+    "fallbackTitle": "Cadastro Ambiental Rural (CAR)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Lei Federal nº 12.651/2012 (Código Florestal) e IN MMA nº 2/2014 (SICAR)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "car",
+      "app",
+      "reserva_legal",
+      "codigo_florestal",
+      "land_registry"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "car-rural",
+    "sectorCode": "car_rural",
+    "macroGroup": "land_and_forestry",
+    "verticalDomainId": "agro_carbon_mrv",
+    "defaultTerrainStyle": "urban_forest",
+    "defaultAtmosphere": "aerial",
+    "defaultCrsEpsg": 4674,
+    "summaryPtBr": "Estrutura limpa de camadas fundiárias e ambientais para Cadastro Ambiental Rural (APP, Reserva Legal, Área Consolidada, Nascentes, Cursos d’Água e Remanescente Nativo), compatível com Lei 12.651/2012 e cadastro universal de imóveis rurais.",
+    "summaryEnUs": "Clean land-registry blueprint for Rural Environmental Registry (Riparian Buffers, Legal Reserve, Consolidated Area, Springs, Watercourses, and Native Remnants) compatible with Brazilian Forest Code Law 12.651/2012 and universal parcel layers.",
+    "recommendedRulePackIds": [
+      "br-car-lei-12651",
+      "eu-csrd-eudr"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.br.federal.car_lei_12651",
+      "normative.eu.csrd_eudr"
+    ],
+    "layers": [
+      {
+        "layerKey": "imovel_perimetro",
+        "label": "Perímetro do Imóvel Rural",
+        "colorHex": "#0f766e",
+        "defaultVisible": true,
+        "category": "cadastre"
+      },
+      {
+        "layerKey": "app_riparian",
+        "label": "APP — Área de Preservação Permanente",
+        "colorHex": "#0284c7",
+        "defaultVisible": true,
+        "category": "legal_protection"
+      },
+      {
+        "layerKey": "reserva_legal",
+        "label": "Reserva Legal (RL)",
+        "colorHex": "#15803d",
+        "defaultVisible": true,
+        "category": "legal_protection"
+      },
+      {
+        "layerKey": "area_consolidada",
+        "label": "Área Rural Consolidada",
+        "colorHex": "#ca8a04",
+        "defaultVisible": true,
+        "category": "land_use"
+      },
+      {
+        "layerKey": "nascentes",
+        "label": "Nascentes e Olhos d’Água (Raio 50 m)",
+        "colorHex": "#06b6d4",
+        "defaultVisible": true,
+        "category": "hydrography"
+      },
+      {
+        "layerKey": "cursos_dagua",
+        "label": "Cursos d’Água e Hidrografia",
+        "colorHex": "#2563eb",
+        "defaultVisible": true,
+        "category": "hydrography"
+      },
+      {
+        "layerKey": "remanescente_nativo",
+        "label": "Remanescente de Vegetação Nativa",
+        "colorHex": "#166534",
+        "defaultVisible": true,
+        "category": "ecology"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_app_buffer",
+        "label": "Faixa de APP Ripária",
+        "family": "sensitive_receptor",
+        "defaultDimensions": {
+          "width": 15,
+          "depth": 40,
+          "height": 8
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "bufferWidthM",
+          "biomeCode"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "riparian_app_zone"
+        }
+      },
+      {
+        "archetypeId": "tpl_reserva_legal",
+        "label": "Polígono de Reserva Legal",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 30,
+          "depth": 25,
+          "height": 12
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "legalReservePct",
+          "biomeCode"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "legal_reserve_canopy"
+        }
+      },
+      {
+        "archetypeId": "tpl_area_consolidada",
+        "label": "Área Consolidada",
+        "family": "soil_stratum",
+        "defaultDimensions": {
+          "width": 50,
+          "depth": 36,
+          "height": 3
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "landUseClass"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "consolidated_farmland"
+        }
+      },
+      {
+        "archetypeId": "tpl_nascente",
+        "label": "Nascente Georreferenciada",
+        "family": "water_body",
+        "defaultDimensions": {
+          "width": 6,
+          "depth": 6,
+          "height": 1.6
+        },
+        "requiredAttributes": [
+          "protectionRadiusM",
+          "perennial"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "spring_headwater"
+        }
+      },
+      {
+        "archetypeId": "tpl_curso_dagua",
+        "label": "Trecho de Curso d’Água",
+        "family": "water_body",
+        "defaultDimensions": {
+          "width": 8,
+          "depth": 50,
+          "height": 2
+        },
+        "requiredAttributes": [
+          "channelWidthM",
+          "requiredAppM"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "riparian_water_corridor"
+        }
+      },
+      {
+        "archetypeId": "tpl_remanescente",
+        "label": "Fragmento de Mata Nativa",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 22,
+          "depth": 20,
+          "height": 11
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "canopyIntegrityPct"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "native_forest_remnant"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "car-pra-app",
+        "codePrefix": "PRA-APP",
+        "phase": "LO",
+        "descriptionTemplate": "Recomposição e cercamento de faixa marginal de APP e entorno de nascente conforme Lei 12.651/2012.",
+        "defaultGravity": 4,
+        "defaultUrgency": 3,
+        "defaultTendency": 3
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-car-rural",
+      "title": "Novo Projeto — Cadastro Ambiental Rural (CAR)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 4674,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

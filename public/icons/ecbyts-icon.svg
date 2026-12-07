@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="g" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#25B8C8"/>
+      <stop offset="55%" stop-color="#1F7FB0"/>
+      <stop offset="100%" stop-color="#1B3F8B"/>
+    </linearGradient>
+    <clipPath id="c"><path d="M50 4 C55 7.2 69 15 79 23.6 C90.2 33.2 95.2 45 95.2 59 C95.2 81.2 75 96.4 50 96.4 C25 96.4 4.8 81.2 4.8 59 C4.8 45 9.8 33.2 21 23.6 C31 15 45 7.2 50 4 Z"/></clipPath>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#0b1218"/>
+  <g transform="translate(6,6) scale(0.88)">
+    <path d="M50 4 C55 7.2 69 15 79 23.6 C90.2 33.2 95.2 45 95.2 59 C95.2 81.2 75 96.4 50 96.4 C25 96.4 4.8 81.2 4.8 59 C4.8 45 9.8 33.2 21 23.6 C31 15 45 7.2 50 4 Z" fill="url(#g)"/>
+    <g clip-path="url(#c)" fill="none" stroke="#ffffff" stroke-linecap="round">
+      <path d="M4 55 C11 66 21 66 30 64 C39 62 44 71 50 71 C56 71 61 62 70 64 C79 66 89 66 96 55" stroke-width="3.6"/>
+      <path d="M4 70 C12 78 21 77 30 75.5 C39 74 44 81.5 50 81.5 C56 81.5 61 74 70 75.5 C79 77 88 78 96 70" stroke-width="2.5"/>
+      <path d="M8 80.5 C16 86 23 85 30 83.5 C39 82 44 88 50 88 C56 88 61 82 70 83.5 C77 85 84 86 92 80.5" stroke-width="1.6"/>
+    </g>
+  </g>
+  
+</svg>

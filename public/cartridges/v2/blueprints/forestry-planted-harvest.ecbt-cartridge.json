@@ -1,0 +1,190 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "c132ccdf89a3d2b80e2fa0e6d05c0a8413bdfadf2ab2daf7845bfb894f84e4f7",
+    "sha3-256": "ea2c9931d4a6f5ad5d82d69224d232f0c6e9ce68b45569ceea30404036d4449b"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "5srQWWBA8I1rLBpgu7nSafv4qkAjrEibjFRegQXMQ5pfKgo4CJhhFS7MmPVCSKNCiNCsVsxddQsbfPU6i0rO7w"
+  },
+  "manifest": {
+    "cartridgeId": "forestry-planted-harvest",
+    "namespace": "domain.forestry.planted_harvest",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2020-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.forestry-planted-harvest.title",
+    "fallbackTitle": "Manejo Florestal Plantado e Colheita",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "ABNT NBR 14789, Lei nº 12.651/2012 e Diretrizes EHS IFC Silvicultura",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "silviculture",
+      "stands",
+      "harvest",
+      "riparian_buffer",
+      "roads"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "forestry-planted-harvest",
+    "sectorCode": "forestry_planted_harvest",
+    "macroGroup": "land_and_forestry",
+    "verticalDomainId": "agro_carbon_mrv",
+    "defaultTerrainStyle": "urban_forest",
+    "defaultAtmosphere": "aerial",
+    "defaultCrsEpsg": 31983,
+    "summaryPtBr": "Blueprint limpo de silvicultura e manejo florestal plantado: talhões produtivos, estradas florestais, faixas de amortecimento hídrico, aceiros e cronograma de rotação e colheita.",
+    "summaryEnUs": "Clean planted forestry management blueprint: production stands, forest haul roads, riparian hydrological buffers, firebreaks, and rotation/harvest scheduling.",
+    "recommendedRulePackIds": [
+      "br-car-lei-12651",
+      "global-ifc-ehs",
+      "eu-csrd-eudr"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.br.federal.car_lei_12651",
+      "normative.global.ifc_ehs",
+      "normative.eu.csrd_eudr"
+    ],
+    "layers": [
+      {
+        "layerKey": "silviculture_stands",
+        "label": "Talhões Florestais Plantados",
+        "colorHex": "#22c55e",
+        "defaultVisible": true,
+        "category": "production"
+      },
+      {
+        "layerKey": "forest_roads",
+        "label": "Estradas Florestais e Escoamento",
+        "colorHex": "#a16207",
+        "defaultVisible": true,
+        "category": "infrastructure"
+      },
+      {
+        "layerKey": "hydro_buffers",
+        "label": "Faixas de Amortecimento Hídrico",
+        "colorHex": "#0284c7",
+        "defaultVisible": true,
+        "category": "hydrography"
+      },
+      {
+        "layerKey": "harvest_rotation",
+        "label": "Blocos de Rotação e Colheita",
+        "colorHex": "#d97706",
+        "defaultVisible": true,
+        "category": "operations"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_stand",
+        "label": "Talhão Silvicultural",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 24,
+          "depth": 18,
+          "height": 16
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "species",
+          "rotationYears",
+          "imaM3HaYr"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "planted_forest_stand"
+        }
+      },
+      {
+        "archetypeId": "tpl_haul_road",
+        "label": "Estrada Florestal / Drenagem",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 60,
+          "depth": 6,
+          "height": 0.8
+        },
+        "requiredAttributes": [
+          "lengthM",
+          "erosionControlType"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "forest_haul_road"
+        }
+      },
+      {
+        "archetypeId": "tpl_hydro_buffer",
+        "label": "Corpo Hídrico e Faixa de Amortecimento",
+        "family": "water_body",
+        "defaultDimensions": {
+          "width": 60,
+          "depth": 10,
+          "height": 2
+        },
+        "requiredAttributes": [
+          "bufferWidthM"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "riparian_water_corridor"
+        }
+      },
+      {
+        "archetypeId": "tpl_harvest_yard",
+        "label": "Pátio de Estocagem e Balança",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 14,
+          "depth": 10,
+          "height": 3.5
+        },
+        "requiredAttributes": [
+          "capacityM3"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "timber_log_yard"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "silv-road-drainage",
+        "codePrefix": "LO-SILV",
+        "phase": "LO",
+        "descriptionTemplate": "Inspeção de caixas secas e drenagem de estradas florestais para controle de sedimentos em cursos d’água.",
+        "defaultGravity": 4,
+        "defaultUrgency": 4,
+        "defaultTendency": 3
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-forestry-planted-harvest",
+      "title": "Novo Projeto — Manejo Florestal Plantado",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

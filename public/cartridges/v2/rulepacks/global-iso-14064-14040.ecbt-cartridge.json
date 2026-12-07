@@ -1,0 +1,132 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "0a7bf34538386d07e822cc21575fbfd92b758a9c626a106289f572094a33d900",
+    "sha3-256": "400cad0d8e621d5de9c14e9d01de424946311633b44b9782d5a5ab11e7dc7cb7"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "9u6K8nRjkWqs6nLwYuebGU9ClPNG5Xg-3tHs4cNPTslb3Ae7C5HtictPZLX4WVhKZ9XKUXq81ki57P5hNdSeqA"
+  },
+  "manifest": {
+    "cartridgeId": "global-iso-14064-14040",
+    "namespace": "normative.global.iso_14064_14040",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 10,
+    "validFromUtc": "2018-12-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "rule_pack",
+    "titleI18nKey": "cartridge.global-iso-14064-14040.title",
+    "fallbackTitle": "ISO 14064-1:2018 & ISO 14040/14044 (GHG & LCA Quality)",
+    "trustTier": "official_authority",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "ISO 14064-1:2018 (ABNT NBR ISO 14064-1:2022) & ISO 14040:2006 / ISO 14044:2006",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "iso14064",
+      "iso14040",
+      "iso14044",
+      "ghg",
+      "lca",
+      "shadow_veto"
+    ]
+  },
+  "payload": {
+    "kind": "rule_pack",
+    "rulePackId": "global-iso-14064-14040",
+    "jurisdictionIso3166": "GLOBAL",
+    "authorityCode": "ISO",
+    "authority": "International Organization for Standardization (ISO / ABNT)",
+    "legalInstrument": "ISO 14064-1:2018 & ISO 14040/14044:2006",
+    "triggers": [
+      {
+        "triggerId": "iso-shadow-gap-veto",
+        "parameterKey": "logical_shadow_gap_veto",
+        "parameterLabel": "Logical Shadow Gap Veto",
+        "operator": ">",
+        "threshold": 12,
+        "unit": "%",
+        "actionText": "Require additional spatial sampling points before issuing custody seal.",
+        "responsibleRole": "RT",
+        "slaHours": 72
+      }
+    ],
+    "criteria": [
+      {
+        "substanceKey": "ghg_inventory_completeness",
+        "substanceName": "GHG Inventory Organizational Completeness",
+        "casNumber": "N/A",
+        "matrix": "ghg_inventory",
+        "unit": "%",
+        "vr": null,
+        "vp": 98,
+        "vi": 95,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 95,
+        "upperBound": null,
+        "alertLowerBound": 98,
+        "alertUpperBound": null,
+        "normativeSource": "ISO 14064-1:2018 Clause 5.2 — Completeness Principle"
+      },
+      {
+        "substanceKey": "ghg_uncertainty_bound",
+        "substanceName": "GHG Expanded Uncertainty Bound (k=2)",
+        "casNumber": "N/A",
+        "matrix": "ghg_inventory",
+        "unit": "%",
+        "vr": null,
+        "vp": 7.5,
+        "vi": 10,
+        "thresholdDirection": "upper_max",
+        "lowerBound": null,
+        "upperBound": 10,
+        "alertLowerBound": null,
+        "alertUpperBound": 7.5,
+        "normativeSource": "ISO 14064-1:2018 Clause 8.3 — Uncertainty Assessment"
+      },
+      {
+        "substanceKey": "logical_shadow_gap_veto",
+        "substanceName": "Spatial Logical Shadow Gap Veto",
+        "casNumber": "N/A",
+        "matrix": "spatial_audit",
+        "unit": "%",
+        "vr": null,
+        "vp": 8,
+        "vi": 12,
+        "thresholdDirection": "upper_max",
+        "lowerBound": null,
+        "upperBound": 12,
+        "alertLowerBound": null,
+        "alertUpperBound": 8,
+        "normativeSource": "ECBT Spatial Coverage Audit & ISO 14044 Data Quality"
+      },
+      {
+        "substanceKey": "lca_mass_energy_cutoff",
+        "substanceName": "LCA Cumulative Mass/Energy Cut-off Threshold",
+        "casNumber": "N/A",
+        "matrix": "lca_inventory",
+        "unit": "%",
+        "vr": null,
+        "vp": 3,
+        "vi": 5,
+        "thresholdDirection": "upper_max",
+        "lowerBound": null,
+        "upperBound": 5,
+        "alertLowerBound": null,
+        "alertUpperBound": 3,
+        "normativeSource": "ISO 14044:2006 Clause 4.2.3.3.3 — Cut-off Criteria"
+      }
+    ]
+  }
+}

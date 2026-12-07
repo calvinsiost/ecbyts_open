@@ -1,0 +1,60 @@
+ECBYTS Open Platform (calvinsiost/ecbyts_open)
+Copyright (c) 2026 ECBYTS LTDA (CNPJ 68.538.915/0001-99)
+
+Este software e distribuido sob a licenca GNU Affero General Public License v3.0
+(SPDX: AGPL-3.0-only). Veja o arquivo LICENSE na raiz deste repositorio.
+
+Licenciamento Dual (veja tambem LICENSE-DUAL.md):
+Pela secao 13 (Remote Network Interaction) da GNU AGPL-3.0-only, a obrigacao de
+disponibilizar o Corresponding Source e acionada quando ha interacao remota via
+rede com uma versao modificada do software (e nao pela mera execucao local).
+Para uso proprietario ou em servicos de rede modificados sem obrigacao de
+copyleft de rede, consulte a Licenca Comercial / Enterprise da ECBYTS LTDA
+(contato@ecbyts.com). Pesos binarios futuros de modelos Prometheus / ProSys
+permanecem sujeitos a liberacao juridica dedicada.
+
+Inventario de Dependencias de Terceiros (derivado de package-lock.json):
+Total de componentes mapeados no SBOM (SBOM.cdx.json): 167
+
+Dependencias Diretas de Runtime:
+- @electric-sql/pglite (^0.2.17)
+- @wllama/wllama (4.0.0)
+- pg (^8.23.1)
+- preact (^10.26.4)
+- three (^0.174.0)
+
+Dependencias Diretas de Desenvolvimento e Build:
+- @preact/preset-vite (^2.10.1)
+- @types/node (^22.13.10)
+- @types/pg (^8.23.1)
+- @types/three (^0.174.0)
+- playwright-core (^1.65.1)
+- typescript (^5.8.2)
+- vite (^6.2.2)
+
+Resumo por Licenca (package-lock.json + ativos bundled):
+- MIT: 142 pacote(s)
+- ISC: 8 pacote(s)
+- BSD-2-Clause: 7 pacote(s)
+- Apache-2.0: 5 pacote(s)
+- BSD-3-Clause: 3 pacote(s)
+- CC-BY-4.0: 1 pacote(s)
+- OFL-1.1: 1 pacote(s)
+
+Licencas Integrais de Ativos Terceiros Fora do npm (SHA-256 verificados):
+- Outfit Font Family (SIL OFL-1.1): public/fonts/OFL.txt (SHA-256: c676351bf8576b9aba743cd5eaa8c0e7ee0d51f805d720447b4df4ddb6a2e416)
+- Lean 4 WebAssembly Browser Glue (Apache-2.0): public/lean-wasm/APACHE-2.0.txt (SHA-256: cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30)
+
+Atribuicoes Adicionais (public/lean-wasm/NOTICE.txt):
+Third-Party Notice for public/lean-wasm/lean.js
+
+The WebAssembly Emscripten glue script `lean.js` (SHA-256: 30ae0b6a2febc60c7c3e0aaa742a6ddd1b2a094ea5aa97c5bff09f00070edab3)
+is derived from the Apache-2.0 licensed Lean 4 WebAssembly browser build:
+- Lean 4: https://github.com/leanprover/lean4 (Apache License 2.0)
+- Browser WASM build: https://github.com/cauli/lean4-wasm-in-browser (Apache License 2.0)
+- Commit: 62b6a2291302d4bbeace37642a066b7510d0145c (release tag runtime-62b6a22-editor1)
+
+The large binary artifacts (`lean.wasm` and `snapshots/init.snap`) are NOT committed to Git;
+they are served via object storage / local runtime directory and verified by SHA-256.
+
+Full Apache License, Version 2.0 text: `public/lean-wasm/APACHE-2.0.txt`.

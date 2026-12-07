@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "32fe12fe96ef35cf815cc69230d05142edbf7eae77ba9a72664101b64794dc50",
+    "sha3-256": "b156f5750e3b7d34339854c15a99daa050368c26e2203304a7bc8cc305c83f63"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "t1twmI6FKgoWtXHMulCACO-ycHu_gg0le_1vIhvR3J3Bkk4wQKqfGrsvdxSP9S3f_cqmxh3fRUk9s1RFsOue-w"
+  },
+  "manifest": {
+    "cartridgeId": "forestry-native-restoration",
+    "namespace": "domain.forestry.native_restoration",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2020-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.forestry-native-restoration.title",
+    "fallbackTitle": "Restauração Ecológica de Mata Nativa",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Lei nº 12.651/2012, Resolução CONAMA nº 429/2011 e Padrões SER",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "forestry",
+      "restoration",
+      "native_forest",
+      "carbon_stock",
+      "corridor"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "forestry-native-restoration",
+    "sectorCode": "forestry_native_restoration",
+    "macroGroup": "land_and_forestry",
+    "verticalDomainId": "agro_carbon_mrv",
+    "defaultTerrainStyle": "urban_forest",
+    "defaultAtmosphere": "aerial",
+    "defaultCrsEpsg": 31983,
+    "summaryPtBr": "Blueprint limpo para projetos de restauração ecológica de mata nativa: parcelas permanentes de monitoramento, faixas de APP/RL, conectividade de corredor ecológico e inventário de estoque de carbono.",
+    "summaryEnUs": "Clean ecological native forest restoration blueprint covering permanent monitoring plots, riparian/legal-reserve buffers, wildlife corridors, and aboveground/soil carbon stock accounting.",
+    "recommendedRulePackIds": [
+      "br-car-lei-12651",
+      "global-iso-14064-14040"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.br.federal.car_lei_12651",
+      "normative.global.iso_14064_14040"
+    ],
+    "layers": [
+      {
+        "layerKey": "monitoring_plots",
+        "label": "Parcelas Permanentes de Monitoramento",
+        "colorHex": "#0ea5e9",
+        "defaultVisible": true,
+        "category": "monitoring"
+      },
+      {
+        "layerKey": "app_rl_restoration",
+        "label": "Zonas de Restauração em APP/RL",
+        "colorHex": "#16a34a",
+        "defaultVisible": true,
+        "category": "legal_protection"
+      },
+      {
+        "layerKey": "ecological_corridor",
+        "label": "Corredor Ecológico de Conectividade",
+        "colorHex": "#15803d",
+        "defaultVisible": true,
+        "category": "ecology"
+      },
+      {
+        "layerKey": "carbon_stock_strata",
+        "label": "Estratos de Estoque de Carbono",
+        "colorHex": "#0f766e",
+        "defaultVisible": true,
+        "category": "carbon_mrv"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_monitoring_plot",
+        "label": "Parcela Permanente (20 × 20 m)",
+        "family": "iot_sensor",
+        "defaultDimensions": {
+          "width": 4,
+          "depth": 4,
+          "height": 3.5
+        },
+        "requiredAttributes": [
+          "plotAreaM2",
+          "survivalPct",
+          "canopyCoverPct"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "forestry_monitoring_plot"
+        }
+      },
+      {
+        "archetypeId": "tpl_corridor_segment",
+        "label": "Segmento de Corredor Ecológico",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 26,
+          "depth": 20,
+          "height": 8.5
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "nativeSpeciesRichness"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "ecological_corridor_canopy"
+        }
+      },
+      {
+        "archetypeId": "tpl_riparian_stream",
+        "label": "Corpo Hídrico Protegido por APP",
+        "family": "water_body",
+        "defaultDimensions": {
+          "width": 10,
+          "depth": 50,
+          "height": 2.2
+        },
+        "requiredAttributes": [
+          "channelWidthM"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "riparian_water_corridor"
+        }
+      },
+      {
+        "archetypeId": "tpl_soil_carbon",
+        "label": "Horizonte de Solo Orgânico (0–30 cm)",
+        "family": "soil_stratum",
+        "defaultDimensions": {
+          "width": 64,
+          "depth": 54,
+          "height": 2
+        },
+        "requiredAttributes": [
+          "bulkDensityGCm3",
+          "socPct"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "organic_forest_soil"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "rest-tcra-survival",
+        "codePrefix": "TCRA-REST",
+        "phase": "LO",
+        "descriptionTemplate": "Monitoramento semestral de sobrevivência de mudas, cobertura de copa e riqueza florística em parcelas permanentes.",
+        "defaultGravity": 3,
+        "defaultUrgency": 3,
+        "defaultTendency": 2
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-forestry-native-restoration",
+      "title": "Novo Projeto — Restauração de Mata Nativa",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

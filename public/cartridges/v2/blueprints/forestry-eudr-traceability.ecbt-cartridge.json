@@ -1,0 +1,168 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "72df139d99e5c7886be905fbc6d7569f5bb6581563d795ed239261fd8b0fd6ce",
+    "sha3-256": "1fabe878c411229eddcb54cc63c1bf331f568f2ae031049fc95eb66890dde6b0"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "XfVjDmOryfzeo5FHyxyh27DGC4DYeuWMiiCzjA9jGaRPBTYrBCrYLVzY5NzWt6fIa0FNtP5nYVq4Xdg9ykruIg"
+  },
+  "manifest": {
+    "cartridgeId": "forestry-eudr-traceability",
+    "namespace": "domain.forestry.eudr_traceability",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 10,
+    "validFromUtc": "2023-06-29T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "domain_blueprint",
+    "titleI18nKey": "cartridge.forestry-eudr-traceability.title",
+    "fallbackTitle": "Rastreabilidade Livre de Desmatamento (EUDR)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Regulation (EU) 2023/1115 (EUDR), Articles 2, 3, 9 and Annex II",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "eudr",
+      "deforestation_free",
+      "epsg4326",
+      "chain_of_custody",
+      "cutoff_2020"
+    ]
+  },
+  "payload": {
+    "kind": "domain_blueprint",
+    "blueprintId": "forestry-eudr-traceability",
+    "sectorCode": "forestry_eudr_traceability",
+    "macroGroup": "land_and_forestry",
+    "verticalDomainId": "agro_carbon_mrv",
+    "defaultTerrainStyle": "urban_forest",
+    "defaultAtmosphere": "cartographic",
+    "defaultCrsEpsg": 4326,
+    "summaryPtBr": "Blueprint limpo para diligência devida EUDR (Regulamento UE 2023/1115): polígonos georreferenciados em EPSG:4326 (WGS 84), verificação de linha de corte 2020-12-31 e cadeia de custódia lote-a-polígono.",
+    "summaryEnUs": "Clean EUDR due-diligence blueprint (Regulation EU 2023/1115): EPSG:4326 (WGS 84) georeferenced production polygons, 2020-12-31 deforestation cutoff check, and batch-to-plot chain of custody.",
+    "recommendedRulePackIds": [
+      "eu-csrd-eudr",
+      "br-car-lei-12651"
+    ],
+    "recommendedRulePackNamespaces": [
+      "normative.eu.csrd_eudr",
+      "normative.br.federal.car_lei_12651"
+    ],
+    "layers": [
+      {
+        "layerKey": "eudr_polygons_4326",
+        "label": "Polígonos Georreferenciados (EPSG:4326)",
+        "colorHex": "#059669",
+        "defaultVisible": true,
+        "category": "geolocation"
+      },
+      {
+        "layerKey": "cutoff_2020_baseline",
+        "label": "Linha de Corte Florestal 2020-12-31",
+        "colorHex": "#0284c7",
+        "defaultVisible": true,
+        "category": "remote_sensing"
+      },
+      {
+        "layerKey": "custody_aggregation",
+        "label": "Nós de Cadeia de Custódia (Coleta/Silo/Porto)",
+        "colorHex": "#6366f1",
+        "defaultVisible": true,
+        "category": "custody"
+      }
+    ],
+    "archetypes": [
+      {
+        "archetypeId": "tpl_eudr_plot",
+        "label": "Polígono de Produção EPSG:4326",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 22,
+          "depth": 18,
+          "height": 6
+        },
+        "requiredAttributes": [
+          "areaHa",
+          "crsEpsg",
+          "cutoff2020Verified",
+          "commodityCodeHs"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "eudr_production_polygon",
+          "crsEpsg": 4326
+        }
+      },
+      {
+        "archetypeId": "tpl_custody_hub",
+        "label": "Unidade de Beneficiamento / Custódia",
+        "family": "engineered_structure",
+        "defaultDimensions": {
+          "width": 16,
+          "depth": 12,
+          "height": 7
+        },
+        "requiredAttributes": [
+          "ddsReferenceNumber",
+          "segregationMode"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "custody_aggregation_hub"
+        }
+      },
+      {
+        "archetypeId": "tpl_sat_node",
+        "label": "Âncora de Verificação Satelital 2020-12-31",
+        "family": "iot_sensor",
+        "defaultDimensions": {
+          "width": 2,
+          "depth": 2,
+          "height": 3
+        },
+        "requiredAttributes": [
+          "sensorConstellation",
+          "cutoffDateIso"
+        ],
+        "defaultAttributes": {
+          "assemblyKind": "satellite_verification_anchor",
+          "cutoffDateIso": "2020-12-31"
+        }
+      }
+    ],
+    "conditionTemplates": [
+      {
+        "templateId": "eudr-dds-check",
+        "codePrefix": "DDS-EUDR",
+        "phase": "LO",
+        "descriptionTemplate": "Auditoria geodésica EPSG:4326 e verificação satelital de zero desmatamento pós-2020-12-31.",
+        "defaultGravity": 5,
+        "defaultUrgency": 4,
+        "defaultTendency": 3
+      }
+    ],
+    "emptyStarterSnapshot": {
+      "projectId": "blueprint-forestry-eudr-traceability",
+      "title": "Novo Projeto — Rastreabilidade EUDR (UE 2023/1115)",
+      "vertical": "agro_carbon_mrv",
+      "crsEpsg": 4326,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "REAL_PROJECT_DRAFT",
+      "elements": [],
+      "observations": [],
+      "conditions": [],
+      "ghgInputs": [],
+      "lcaInputs": []
+    }
+  }
+}

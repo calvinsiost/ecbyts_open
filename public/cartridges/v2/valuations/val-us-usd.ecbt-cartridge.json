@@ -1,0 +1,146 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "24f78414d8b87e813d062e9bd37336326ad4871c1b190ba47de4014477a34e23",
+    "sha3-256": "6393c94d621ccbced496116691bacb09816802d2d363a555cf9e0cea31f1e537"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "NdSbsIy1xQ0JQroOtLZUn6cLUa93hGt7zocWPy6wN79qBaz-BGMYy9BzHyeG3emEXAWYsYOB3TUI8kJIfoxusA"
+  },
+  "manifest": {
+    "cartridgeId": "val-us-usd",
+    "namespace": "valuation.us.usd",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 10,
+    "validFromUtc": "2026-01-01T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "valuation_schedule",
+    "titleI18nKey": "cartridge.val-us-usd.title",
+    "fallbackTitle": "Environmental Valuation Schedule — United States (USD)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "US EPA Superfund Remediation Cost Benchmarks & RSMeans Environmental Reference 2026 (editable)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "valuation",
+      "usd",
+      "us",
+      "remediation",
+      "carbon"
+    ]
+  },
+  "payload": {
+    "kind": "valuation_schedule",
+    "scheduleId": "val-us-usd",
+    "currencyCode": "USD",
+    "minorUnitExponent": 2,
+    "locale": "en-US",
+    "unitCosts": {
+      "monitoring_well_install": 620000,
+      "lab_voc_btex_campaign": 48500,
+      "pump_and_treat_m3": 4200,
+      "soil_excavation_disposal_m3": 24500,
+      "native_restoration_ha": 540000,
+      "eudr_polygon_audit": 28000,
+      "carbon_reference_tco2e": 5100
+    },
+    "exceedancePenalties": {
+      "alert_vp": 1500000,
+      "exceeded_vi": 12000000,
+      "critical_receptor": 35000000
+    },
+    "shadowVetoPct": 12,
+    "carryingCapacityCeilingRatio": 0.85,
+    "monetarySchedule": [
+      {
+        "itemKey": "monitoring_well_install",
+        "label": "Monitoring well drilling and completion (40 ft)",
+        "amount": {
+          "minorUnits": 620000,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "well",
+        "referenceBasis": "US environmental drilling benchmark 2026"
+      },
+      {
+        "itemKey": "lab_voc_btex_campaign",
+        "label": "EPA 8260D VOC/BTEX accredited lab sample analysis",
+        "amount": {
+          "minorUnits": 48500,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "sample",
+        "referenceBasis": "US NELAP laboratory benchmark 2026"
+      },
+      {
+        "itemKey": "pump_and_treat_m3",
+        "label": "Groundwater pump-and-treat granular activated carbon",
+        "amount": {
+          "minorUnits": 4200,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "US EPA remediation benchmark 2026"
+      },
+      {
+        "itemKey": "soil_excavation_disposal_m3",
+        "label": "Contaminated soil excavation and Subtitle C/D disposal",
+        "amount": {
+          "minorUnits": 24500,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "m3",
+        "referenceBasis": "US remediation benchmark 2026"
+      },
+      {
+        "itemKey": "native_restoration_ha",
+        "label": "Native ecological forest restoration (establishment + MRV)",
+        "amount": {
+          "minorUnits": 540000,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "ha",
+        "referenceBasis": "US ecological restoration benchmark 2026"
+      },
+      {
+        "itemKey": "eudr_polygon_audit",
+        "label": "Geodetic polygon & satellite deforestation cutoff audit",
+        "amount": {
+          "minorUnits": 28000,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "polygon",
+        "referenceBasis": "US geospatial MRV benchmark 2026"
+      },
+      {
+        "itemKey": "carbon_reference_tco2e",
+        "label": "Internal carbon reference price (tCO2e)",
+        "amount": {
+          "minorUnits": 5100,
+          "currencyCode": "USD",
+          "minorUnitExponent": 2
+        },
+        "basisUnit": "tCO2e",
+        "referenceBasis": "US federal/internal carbon reference 2026"
+      }
+    ]
+  }
+}

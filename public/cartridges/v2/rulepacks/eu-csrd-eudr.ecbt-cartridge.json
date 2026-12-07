@@ -1,0 +1,131 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "b049a7df859ced6e891690174492e69f62d47208eeb267de1c7f0c9bda49b471",
+    "sha3-256": "0906c2c7700512734e4f6359da16d201a7a94d4eaebc093a9c0a0a4ff2751de8"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "0dk6vpdyyGrgCRi4B9Xh8lPigcA30mYcPJPhfqkjFqq0uszsi9jyKRRmr4gG1njcZnlZLoagWUEFmj5eUdVzvQ"
+  },
+  "manifest": {
+    "cartridgeId": "eu-csrd-eudr",
+    "namespace": "normative.eu.csrd_eudr",
+    "version": "2026.12.2",
+    "scope": "jurisdiction",
+    "priority": 15,
+    "validFromUtc": "2023-06-29T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "rule_pack",
+    "titleI18nKey": "cartridge.eu-csrd-eudr.title",
+    "fallbackTitle": "EU Regulation 2023/1115 (EUDR) & CSRD ESRS E1/E4",
+    "trustTier": "official_authority",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Official Journal of the EU L 150, 09/06/2023 — Regulation (EU) 2023/1115 (EUDR) & Delegated Regulation (EU) 2023/2772 (ESRS E1/E4)",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "eu",
+      "eudr",
+      "csrd",
+      "esrs_e1",
+      "esrs_e4"
+    ]
+  },
+  "payload": {
+    "kind": "rule_pack",
+    "rulePackId": "eu-csrd-eudr",
+    "jurisdictionIso3166": "EU",
+    "authorityCode": "EU-COM",
+    "authority": "European Parliament & Council of the European Union",
+    "legalInstrument": "Regulation (EU) 2023/1115 (EUDR) & ESRS E1/E4",
+    "triggers": [
+      {
+        "triggerId": "eudr-zero-deforestation",
+        "parameterKey": "post_cutoff_deforestation_area",
+        "parameterLabel": "Deforestation Post-2020-12-31",
+        "operator": ">",
+        "threshold": 0,
+        "unit": "ha",
+        "actionText": "Block shipment placement on EU market under Regulation (EU) 2023/1115 Art. 3(a).",
+        "responsibleRole": "RL",
+        "slaHours": 24
+      }
+    ],
+    "criteria": [
+      {
+        "substanceKey": "post_cutoff_deforestation_area",
+        "substanceName": "Post-2020-12-31 Deforestation Area",
+        "casNumber": "N/A",
+        "matrix": "land_registry",
+        "unit": "ha",
+        "vr": null,
+        "vp": null,
+        "vi": 0,
+        "thresholdDirection": "upper_max",
+        "lowerBound": null,
+        "upperBound": 0,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Regulation (EU) 2023/1115 (EUDR), Article 3(a) & Article 2(13)"
+      },
+      {
+        "substanceKey": "polygon_geolocation_traceability",
+        "substanceName": "EPSG:4326 Production Polygon Geolocation Traceability",
+        "casNumber": "N/A",
+        "matrix": "land_registry",
+        "unit": "%",
+        "vr": null,
+        "vp": null,
+        "vi": 100,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 100,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Regulation (EU) 2023/1115 (EUDR), Article 9(1)(d)"
+      },
+      {
+        "substanceKey": "csrd_esrs_e1_ghg_boundary_coverage",
+        "substanceName": "ESRS E1-6 GHG Inventory Boundary Completeness",
+        "casNumber": "N/A",
+        "matrix": "ghg_inventory",
+        "unit": "%",
+        "vr": null,
+        "vp": null,
+        "vi": 95,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 95,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Delegated Regulation (EU) 2023/2772, ESRS E1-6"
+      },
+      {
+        "substanceKey": "csrd_esrs_e4_biodiversity_buffer",
+        "substanceName": "ESRS E4 Biodiversity-Sensitive Site Buffer",
+        "casNumber": "N/A",
+        "matrix": "riparian_buffer",
+        "unit": "m",
+        "vr": null,
+        "vp": null,
+        "vi": 30,
+        "thresholdDirection": "lower_min",
+        "lowerBound": 30,
+        "upperBound": null,
+        "alertLowerBound": null,
+        "alertUpperBound": null,
+        "normativeSource": "Delegated Regulation (EU) 2023/2772, ESRS E4"
+      }
+    ]
+  }
+}

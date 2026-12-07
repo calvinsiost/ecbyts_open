@@ -1,0 +1,246 @@
+/* AGPL-3.0-only — Official Ecbyts corporate visual identity design tokens, self-hosted Outfit typography & WCAG 2.2 AA/AAA palettes (AT-090, AT-114e, AT-170). */
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/fonts/Outfit-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/fonts/Outfit-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/fonts/Outfit-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Outfit";
+  src: url("/fonts/Outfit-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Official Ecbyts Brand Palette Anchors (Guia Identidade Visual 2026-09-16) */
+  --brand-teal-petroleum: #0d8a96;
+  --brand-teal-bright: #24c4c2;
+  --brand-blue: #184791;
+  --brand-blue-bright: #2e6fb7;
+  --brand-aqua: #4ad6a5;
+  --brand-graphite: #1c2127;
+  --brand-gold: #e8c46a;
+  --brand-coral: #c85a5a;
+  --brand-purple: #8a6fc8;
+  --brand-cyan: #5ac8c8;
+  --brand-surface-header: #e8ecf1;
+  --brand-surface-zebra: #f4f7fa;
+  --brand-border-table: #c9d6e8;
+  --brand-commercial-bg: #fdf6e3;
+  --brand-legal-bg: #eef3fa;
+  --brand-meta-ink: #5a6572;
+
+  /* Surfaces (Deep Navy-Slate & Official Grafite #1C2127) */
+  --bg-canvas: #0b1218;
+  --bg-surface: #121b23;
+  --bg-surface-elevated: #1c2127;
+  --bg-surface-muted: #0e161d;
+  --bg-input: #0d141b;
+  --bg-viewport: #080e14;
+  --surface-table-header: #1c2127;
+  --surface-table-zebra: #101820;
+  --surface-commercial-bg: rgba(232, 196, 106, 0.14);
+  --surface-legal-bg: rgba(46, 111, 183, 0.18);
+
+  /* Typography — WCAG 2.2 AA/AAA (>= 6.8:1 on surfaces) */
+  --text-primary: #eef6f8;
+  --text-secondary: #b9cdd9;
+  --text-muted: #93acc0;
+  --text-inverse: #091318;
+
+  /* Borders & Focus */
+  --border-subtle: #253646;
+  --border-strong: #5b7a99;
+  --focus-ring: #5ac8c8;
+
+  /* Brand & Scientific Accent — Ciano #5AC8C8 / Verde-Água #4AD6A5 / Azul Ecbyts #2E6FB7 */
+  --accent-primary: #5ac8c8;
+  --accent-primary-hover: #4ad6a5;
+  --accent-primary-ink: #072024;
+  --accent-secondary: #68a4e3;
+  --accent-secondary-soft: rgba(46, 111, 183, 0.22);
+  --accent-purple: #b49ce6;
+
+  /* Normative Semaphores — Verde-Água / Ouro / Coral (WCAG AA/AAA contrast) */
+  --status-compliant-bg: rgba(74, 214, 165, 0.16);
+  --status-compliant-border: #4ad6a5;
+  --status-compliant-text: #7be8c2;
+
+  --status-alert-bg: rgba(232, 196, 106, 0.16);
+  --status-alert-border: #e8c46a;
+  --status-alert-text: #f3d991;
+
+  --status-exceeded-bg: rgba(200, 90, 90, 0.2);
+  --status-exceeded-border: #c85a5a;
+  --status-exceeded-text: #f2a2a2;
+
+  /* Typography Scale & RFN-Free OFL-1.1 Fonts */
+  --font-display: "Outfit", "Geist", "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Geist", "Public Sans", "Outfit", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.95rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.35rem;
+  --text-2xl: 1.65rem;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Radius & Elevation */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-pill: 9999px;
+
+  --shadow-card: 0 6px 20px rgba(0, 0, 0, 0.24);
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.16);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.4);
+
+  /* Motion */
+  --transition-fast: 140ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces — Official White #FFFFFF, Zebra #F4F7FA, Header/Muted #E8ECF1, Legal Tint #EEF3FA */
+  --bg-canvas: #f4f7fa;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #eef3fa;
+  --bg-surface-muted: #e8ecf1;
+  --bg-input: #ffffff;
+  --bg-viewport: #0b1218;
+  --surface-table-header: #e8ecf1;
+  --surface-table-zebra: #f4f7fa;
+  --surface-commercial-bg: #fdf6e3;
+  --surface-legal-bg: #eef3fa;
+
+  /* Typography — Official Grafite #1C2127 body ink & Metadata #5A6572 (never pure black) with WCAG >= 5.0:1 */
+  --text-primary: #1c2127;
+  --text-secondary: #344454;
+  --text-muted: #5a6572;
+  --text-inverse: #ffffff;
+
+  /* Borders & Focus — Official Control Border #C9D6E8, Strong #6A7F9C (>= 3.8:1), Focus #2E6FB7 */
+  --border-subtle: #c9d6e8;
+  --border-strong: #6a7f9c;
+  --focus-ring: #2e6fb7;
+
+  /* Brand & Scientific Accent — Deep Ecbyts Blue #184791 (8.94:1 AAA) & Primary Blue #2E6FB7 (5.15:1 AA) */
+  --accent-primary: #184791;
+  --accent-primary-hover: #2e6fb7;
+  --accent-primary-ink: #ffffff;
+  --accent-secondary: #184791;
+  --accent-secondary-soft: #eef3fa;
+  --accent-purple: #6246a6;
+
+  /* Normative Semaphores — Verde-Água / Ouro #FDF6E3 / Coral #C85A5A tuned for WCAG AA/AAA */
+  --status-compliant-bg: #eafaf4;
+  --status-compliant-border: #188863;
+  --status-compliant-text: #0d5e45;
+
+  --status-alert-bg: #fdf6e3;
+  --status-alert-border: #9b7419;
+  --status-alert-text: #6b4f0b;
+
+  --status-exceeded-bg: #fdf1f1;
+  --status-exceeded-border: #c85a5a;
+  --status-exceeded-text: #8f2d2d;
+
+  --shadow-card: 0 4px 16px rgba(28, 33, 39, 0.06);
+  --shadow-subtle: 0 1px 2px rgba(28, 33, 39, 0.04);
+  --shadow-popover: 0 10px 28px rgba(28, 33, 39, 0.12);
+}
+
+[data-theme="high-contrast"] {
+  color-scheme: dark;
+
+  /* Surfaces — WCAG 2.2 AAA >= 7:1 aligned to Navy-Slate & Grafite #1C2127 */
+  --bg-canvas: #000000;
+  --bg-surface: #0b1218;
+  --bg-surface-elevated: #1c2127;
+  --bg-surface-muted: #121b23;
+  --bg-input: #000000;
+  --bg-viewport: #000000;
+  --surface-table-header: #1c2127;
+  --surface-table-zebra: #0b1218;
+  --surface-commercial-bg: #2b2000;
+  --surface-legal-bg: #0e1e36;
+
+  /* Typography — WCAG 2.2 AAA >= 14:1 */
+  --text-primary: #ffffff;
+  --text-secondary: #eef6f8;
+  --text-muted: #d6e4ec;
+  --text-inverse: #000000;
+
+  /* Borders & Focus — Official Ouro #E8C46A (12.54:1 AAA on canvas) */
+  --border-subtle: #ffffff;
+  --border-strong: #e8c46a;
+  --focus-ring: #e8c46a;
+
+  /* Brand & Scientific Accent — Official Verde-Água #4AD6A5 (10.28:1 on surface, 11.45:1 with ink) */
+  --accent-primary: #4ad6a5;
+  --accent-primary-hover: #7cf0c7;
+  --accent-primary-ink: #000000;
+  --accent-secondary: #7cc4fa;
+  --accent-secondary-soft: rgba(74, 214, 165, 0.22);
+  --accent-purple: #d4c2ff;
+
+  /* Normative Semaphores — AAA Contrast (>= 12:1) */
+  --status-compliant-bg: #00281c;
+  --status-compliant-border: #4ad6a5;
+  --status-compliant-text: #98f5d3;
+
+  --status-alert-bg: #2b2000;
+  --status-alert-border: #e8c46a;
+  --status-alert-text: #fae2a0;
+
+  --status-exceeded-bg: #330d0d;
+  --status-exceeded-border: #e88282;
+  --status-exceeded-text: #ffd1d1;
+
+  --shadow-card: 0 0 0 1px #ffffff;
+  --shadow-subtle: 0 0 0 1px #ffffff;
+  --shadow-popover: 0 0 0 2px #e8c46a;
+}
+
+h1,
+h2,
+h3,
+.brand-title,
+.panel-title {
+  font-family: var(--font-display);
+}

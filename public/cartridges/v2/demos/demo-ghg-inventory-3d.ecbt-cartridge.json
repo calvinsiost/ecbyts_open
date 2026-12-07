@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "ecbt.cartridge/2.0.0",
+  "canonicalization": "rfc8785-jcs",
+  "digests": {
+    "sha-256": "b0e0dafd4c8d06fd35f345f41f406a7b2aa7e92a6461d2b2b46a6514852dcec0",
+    "sha3-256": "a9f55e43fb308dfb77637b606e70e07bf5126a7f618edb80c6eafbf678536214"
+  },
+  "signature": {
+    "alg": "ES256",
+    "kid": "ecbyts-open-core-2026-v2",
+    "sig": "e30FGb6pXyCkglQ-j4MIPcuQ_FUlstLZXYJWsTOlmu7KrMuq1qkHbg3JNe4_iKjEw7eLfa81kkUKILXHUDtGSA"
+  },
+  "manifest": {
+    "cartridgeId": "demo-ghg-inventory-3d",
+    "namespace": "demo.climate.ghg_inventory_3d",
+    "version": "2026.12.2",
+    "scope": "domain",
+    "priority": 5,
+    "validFromUtc": "2026-12-03T00:00:00Z",
+    "validToUtc": null,
+    "provenanceTier": "GROUNDED",
+    "kind": "demo_world",
+    "titleI18nKey": "cartridge.demo-ghg-inventory-3d.title",
+    "fallbackTitle": "Demo 3D — Planta Industrial Inventário GEE (ISO 14064-1)",
+    "trustTier": "curated_core",
+    "license": "AGPL-3.0-only",
+    "originatorAccountId": "ecbyts-open-core",
+    "verifiedAtUtc": "2026-12-04T00:00:00Z",
+    "stalenessHorizonUtc": "2027-12-04T00:00:00Z",
+    "officialGazetteRef": "Cenário sintético ilustrativo sob ABNT NBR ISO 14064-1:2022 e IPCC AR6",
+    "supersedesSha256": null,
+    "conflictGroup": null,
+    "allowedPrincipals": [
+      "*"
+    ],
+    "tags": [
+      "demo",
+      "sandbox",
+      "gee",
+      "iso14064",
+      "scopes"
+    ]
+  },
+  "payload": {
+    "kind": "demo_world",
+    "demoId": "demo-ghg-inventory-3d",
+    "baseBlueprintCartridgeId": "ghg-inventory-3d",
+    "attachedRulePackIds": [
+      "global-iso-14064-14040",
+      "eu-csrd-eudr"
+    ],
+    "valuationScheduleId": "val-br-brl",
+    "disclaimerPtBr": "Cenário fictício e sintético de inventário GEE 3D (Escopos 1, 2 e 3 + remoção florestal); valores energéticos e fatores são exclusivamente demonstrativos.",
+    "disclaimerEnUs": "Fictional synthetic 3D GHG inventory sandbox demo (Scopes 1, 2, 3 and forest removals); illustrative values only.",
+    "routeFlows": [
+      {
+        "id": "rf-ghg-1",
+        "fromElementId": "ghg-caldeira-01",
+        "toElementId": "ghg-sensor-chamine",
+        "streamKind": "gases_plume",
+        "label": "Monitoramento contínuo CEMS Escopo 1"
+      }
+    ],
+    "snapshot": {
+      "projectId": "demo-ghg-inventory-3d",
+      "title": "Planta Industrial Modelo — Inventário GEE 3D (Demo Sintética)",
+      "vertical": "atmospheric_emissions",
+      "crsEpsg": 31983,
+      "updatedAtIso": "2026-12-04T00:00:00Z",
+      "epistemicClass": "SANDBOX_DEMO",
+      "domainCartridgeId": "ghg-inventory-3d",
+      "elements": [
+        {
+          "id": "ghg-caldeira-01",
+          "partitionId": "part-ghg-s1",
+          "family": "emission_source",
+          "label": "Caldeira Vapor 01 (Gás Natural — Escopo 1)",
+          "position": {
+            "x": -20,
+            "y": 12,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 10,
+            "depth": 8,
+            "height": 14
+          },
+          "attributes": {
+            "assemblyKind": "industrial_boiler_stack",
+            "scope": 1,
+            "fuelType": "natural_gas",
+            "thermalCapacityMw": 12
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-frota-patio",
+          "partitionId": "part-ghg-s1",
+          "family": "emission_source",
+          "label": "Pátio de Frota Logística (Escopo 1)",
+          "position": {
+            "x": -24,
+            "y": -14,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 16,
+            "depth": 12,
+            "height": 4
+          },
+          "attributes": {
+            "assemblyKind": "mobile_fleet_depot",
+            "scope": 1,
+            "vehicleCount": 18,
+            "fuelType": "diesel"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-subestacao",
+          "partitionId": "part-ghg-s2",
+          "family": "engineered_structure",
+          "label": "Subestação Elétrica 138 kV (Escopo 2 SIN)",
+          "position": {
+            "x": 8,
+            "y": 16,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 14,
+            "depth": 10,
+            "height": 6
+          },
+          "attributes": {
+            "assemblyKind": "substation_230kv",
+            "scope": 2,
+            "annualMwh": 14500
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-central-residuos",
+          "partitionId": "part-ghg-s3",
+          "family": "engineered_structure",
+          "label": "Central de Triagem e Resíduos (Escopo 3)",
+          "position": {
+            "x": 10,
+            "y": -16,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 12,
+            "depth": 10,
+            "height": 4.5
+          },
+          "attributes": {
+            "assemblyKind": "waste_transfer_station",
+            "scope": 3,
+            "disposalRoute": "composting_and_landfill"
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-cinturao-florestal",
+          "partitionId": "part-ghg-remocao",
+          "family": "engineered_structure",
+          "label": "Cinturão Florestal de Remoção Biogênica (18 ha)",
+          "position": {
+            "x": 28,
+            "y": 0,
+            "z": 0
+          },
+          "dimensions": {
+            "width": 16,
+            "depth": 42,
+            "height": 11
+          },
+          "attributes": {
+            "assemblyKind": "carbon_removal_forest",
+            "areaHa": 18,
+            "annualRemovalTco2e": 144
+          },
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-sensor-chamine",
+          "partitionId": "part-ghg-s1",
+          "family": "iot_sensor",
+          "label": "Analisador CEMS Chaminé 01",
+          "position": {
+            "x": -16,
+            "y": 12,
+            "z": 10
+          },
+          "dimensions": {
+            "width": 1.5,
+            "depth": 1.5,
+            "height": 2.5
+          },
+          "attributes": {
+            "assemblyKind": "iot_telemetry_mast",
+            "parameter": "CO2_NOx"
+          },
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "observations": [
+        {
+          "id": "obs-demo-ghg-1",
+          "elementId": "ghg-sensor-chamine",
+          "campaignCode": "DEMO-2026-Q4",
+          "sampledAtIso": "2026-11-20T09:00:00Z",
+          "substanceKey": "pm10",
+          "matrix": "air_ambient",
+          "concentration": 28.5,
+          "unit": "ug/m3",
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "conditions": [
+        {
+          "id": "cond-demo-ghg-1",
+          "code": "ISO14064-INV-2026",
+          "phase": "LO",
+          "description": "Publicação anual do inventário GEE Escopos 1, 2 e 3 com memória de cálculo IPCC AR6.",
+          "dueAtIso": "2027-03-31T23:59:59Z",
+          "completedRatio": 0.9,
+          "gravity": 4,
+          "urgency": 3,
+          "tendency": 3,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "ghgInputs": [
+        {
+          "id": "ghg-demo-1",
+          "scope": 1,
+          "category": "Caldeira gás natural",
+          "quantity": 420000,
+          "unit": "m3",
+          "emissionFactorKgCo2ePerUnit": 2.02,
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-demo-2",
+          "scope": 1,
+          "category": "Frota diesel rodoviária",
+          "quantity": 85000,
+          "unit": "L",
+          "emissionFactorKgCo2ePerUnit": 2.68,
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-demo-3",
+          "scope": 2,
+          "category": "Energia elétrica rede SIN",
+          "quantity": 14500000,
+          "unit": "kWh",
+          "emissionFactorKgCo2ePerUnit": 0.0385,
+          "dataOrigin": "synthetic_demo"
+        },
+        {
+          "id": "ghg-demo-4",
+          "scope": 3,
+          "category": "Destinação de resíduos industriais",
+          "quantity": 620,
+          "unit": "t",
+          "emissionFactorKgCo2ePerUnit": 310,
+          "dataOrigin": "synthetic_demo"
+        }
+      ],
+      "lcaInputs": [
+        {
+          "stageName": "Geração de vapor e utilidades térmicas",
+          "massKg": 180000,
+          "gwpKgCo2ePerKg": 0.84,
+          "waterLitersPerKg": 3.1,
+          "energyMjPerKg": 14.5,
+          "dataOrigin": "synthetic_demo"
+        }
+      ]
+    }
+  }
+}
