@@ -1597,37 +1597,111 @@ export interface CustomPackageAuditResult {
   readonly honestNoticePtBr: string;
 }
 
-const LOCAL_PATH_PATTERNS: readonly RegExp[] = Object.freeze([
-  /(?<![A-Za-z0-9_])[A-Za-z]:[\\/]/,
-  /(?:^|[\s"'(=])\\\\[A-Za-z0-9._-]+\\[A-Za-z0-9$._-]+/,
-  /(?:^|[\s"'(=])\/(?:Users|home|root|mnt\/[a-z]|private\/var)\//i,
-  /file:\/\//i,
-]);
+const LOCAL_PATH_DRIVE_RX = /(?<![A-Za-z0-9_])[A-Za-z]:[\\/]/;
+const LOCAL_PATH_UNC_RX = /(?:^|[\s"'(=])\\\\[A-Za-z0-9._-]+\\[A-Za-z0-9$._-]+/;
+const LOCAL_PATH_POSIX_RX = /(?:^|[\s"'(=])\/(?:Users|home|root|mnt\/[a-z]|private\/var)\//i;
+const LOCAL_PATH_FILE_URI_RX = /file:\/\//i;
 
-const SIGNED_OR_SECRET_PATTERNS: readonly RegExp[] = Object.freeze([
-  /[?&](?:X-Amz-Signature|X-Goog-Signature|token|sig|api[_-]?key)=/i,
-  /\bBearer\s+[A-Za-z0-9._-]{16,}/i,
-  /\bsk-(?:proj|ant)-[A-Za-z0-9_-]{16,}/,
-  /\bsk_(?:live|test)_[A-Za-z0-9]{16,}/,
-  /\bsk-[A-Za-z0-9]{16,}/,
-  /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/,
-  /\bAKIA[0-9A-Z]{16}\b/,
-  /\bAIza[0-9A-Za-z_-]{35}\b/,
-  /\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/,
-  /-----BEGIN\s+(?:[A-Z0-9]+\s+)?PRIVATE\s+KEY-----/,
-]);
+function containsLocalFilesystemPathLeak(text: string): boolean {
+  const hasColon = text.indexOf(':') >= 0;
+  const hasBackslash = text.indexOf('\\') >= 0;
+  const hasSlash = text.indexOf('/') >= 0;
+  if (!hasColon && !hasBackslash && !hasSlash) return false;
+  if (hasColon && (hasBackslash || hasSlash) && LOCAL_PATH_DRIVE_RX.test(text)) return true;
+  if (hasBackslash && text.indexOf('\\\\') >= 0 && LOCAL_PATH_UNC_RX.test(text)) return true;
+  if (hasSlash && LOCAL_PATH_POSIX_RX.test(text)) return true;
+  if (hasColon && hasSlash && text.indexOf('://') >= 4 && LOCAL_PATH_FILE_URI_RX.test(text)) {
+    return true;
+  }
+  return false;
+}
+
+const SECRET_QUERY_SIG_RX = /[?&](?:X-Amz-Signature|X-Goog-Signature|token|sig|api[_-]?key)=/i;
+const SECRET_BEARER_RX = /\bBearer\s+[A-Za-z0-9._-]{16,}/i;
+const SECRET_SK_SCOPED_RX = /\bsk-(?:proj|ant)-[A-Za-z0-9_-]{16,}/;
+const SECRET_SK_STRIPE_RX = /\bsk_(?:live|test)_[A-Za-z0-9]{16,}/;
+const SECRET_SK_GENERIC_RX = /\bsk-[A-Za-z0-9]{16,}/;
+const SECRET_JWT_RX = /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/;
+const SECRET_AWS_AKIA_RX = /\bAKIA[0-9A-Z]{16}\b/;
+const SECRET_GOOGLE_AIZA_RX = /\bAIza[0-9A-Za-z_-]{35}\b/;
+const SECRET_GITHUB_PAT_RX = /\b(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b/;
+const SECRET_PEM_PRIVATE_KEY_RX = /-----BEGIN\s+(?:[A-Z0-9]+\s+)?PRIVATE\s+KEY-----/;
+
+function containsSignedUrlOrSecretTokenLeak(text: string): boolean {
+  if (
+    text.indexOf('=') >= 0 &&
+    (text.indexOf('?') >= 0 || text.indexOf('&') >= 0) &&
+    SECRET_QUERY_SIG_RX.test(text)
+  ) {
+    return true;
+  }
+  if (
+    (text.indexOf('b') >= 0 || text.indexOf('B') >= 0) &&
+    (text.indexOf('e') >= 0 || text.indexOf('E') >= 0) &&
+    (text.indexOf('r') >= 0 || text.indexOf('R') >= 0) &&
+    SECRET_BEARER_RX.test(text)
+  ) {
+    return true;
+  }
+  if (text.indexOf('sk-') >= 0) {
+    if (SECRET_SK_SCOPED_RX.test(text) || SECRET_SK_GENERIC_RX.test(text)) {
+      return true;
+    }
+  }
+  if (text.indexOf('sk_') >= 0 && SECRET_SK_STRIPE_RX.test(text)) {
+    return true;
+  }
+  if (text.indexOf('eyJ') >= 0 && SECRET_JWT_RX.test(text)) {
+    return true;
+  }
+  if (text.indexOf('AKIA') >= 0 && SECRET_AWS_AKIA_RX.test(text)) {
+    return true;
+  }
+  if (text.indexOf('AIza') >= 0 && SECRET_GOOGLE_AIZA_RX.test(text)) {
+    return true;
+  }
+  if (
+    (text.indexOf('ghp_') >= 0 || text.indexOf('github_pat_') >= 0) &&
+    SECRET_GITHUB_PAT_RX.test(text)
+  ) {
+    return true;
+  }
+  if (
+    text.indexOf('PRIVATE') >= 0 &&
+    text.indexOf('-----BEGIN') >= 0 &&
+    text.indexOf('KEY-----') >= 0 &&
+    SECRET_PEM_PRIVATE_KEY_RX.test(text)
+  ) {
+    return true;
+  }
+  return false;
+}
 
 const LOCAL_PART_TAIL_RX = /[A-Za-z0-9._%+-]{1,64}$/;
 const DOMAIN_HEAD_RX =
   /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*\.[A-Za-z]{2,24}(?![A-Za-z0-9-])/;
+const EMAIL_CANDIDATE_ANCHOR_RX = /[A-Za-z0-9_%+-]@(?=[A-Za-z0-9])/g;
+const HAS_ELEVEN_CONSECUTIVE_DIGITS_RX = /\d{11}/;
+
+function isAsciiHexCharCode(code: number): boolean {
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 70) ||
+    (code >= 97 && code <= 102)
+  );
+}
 
 function containsEmailAddressPii(text: string): boolean {
-  let searchFrom = 0;
-  while (searchFrom < text.length) {
-    const atIdx = text.indexOf('@', searchFrom);
-    if (atIdx < 0) return false;
-    searchFrom = atIdx + 1;
-    if (atIdx === 0 || atIdx + 1 >= text.length) continue;
+  if (text.indexOf('@') < 1 || text.indexOf('.') < 0) return false;
+  const len = text.length;
+  EMAIL_CANDIDATE_ANCHOR_RX.lastIndex = 0;
+  let anchorMatch: RegExpExecArray | null;
+  while ((anchorMatch = EMAIL_CANDIDATE_ANCHOR_RX.exec(text)) !== null) {
+    const atIdx = anchorMatch.index + 1;
+    const nextDot = text.indexOf('.', atIdx + 2);
+    if (nextDot < 0 || nextDot > atIdx + 254) {
+      continue;
+    }
 
     const localStart = Math.max(0, atIdx - 64);
     const localSlice = text.slice(localStart, atIdx);
@@ -1642,7 +1716,7 @@ function containsEmailAddressPii(text: string): boolean {
       continue;
     }
 
-    const domainSlice = text.slice(atIdx + 1, Math.min(text.length, atIdx + 1 + 256));
+    const domainSlice = text.slice(atIdx + 1, Math.min(len, atIdx + 1 + 256));
     if (DOMAIN_HEAD_RX.test(domainSlice)) {
       return true;
     }
@@ -1652,7 +1726,6 @@ function containsEmailAddressPii(text: string): boolean {
 
 const CPF_PII_PATTERN = /(?<!\d)\d{3}\.\d{3}\.\d{3}-\d{2}(?!\d)/;
 const CNPJ_PII_PATTERN = /(?<!\d)\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}(?!\d)/;
-const UNMASKED_DIGITS_11_OR_14_RX = /(?<![A-Fa-f0-9])(\d{11}|\d{14})(?![A-Fa-f0-9])/g;
 
 function isValidCpfDigitsModulo11(digits: string): boolean {
   if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) {
@@ -1698,26 +1771,51 @@ function isValidCnpjDigitsModulo11(digits: string): boolean {
   return d2 === Number(digits[13]);
 }
 
-function containsCpfPii(text: string): boolean {
-  if (CPF_PII_PATTERN.test(text)) return true;
-  for (const match of text.matchAll(UNMASKED_DIGITS_11_OR_14_RX)) {
-    const token = match[1] ?? '';
-    if (token.length === 11 && isValidCpfDigitsModulo11(token)) {
-      return true;
-    }
+function detectCpfAndCnpjPii(text: string): {
+  readonly hasCpf: boolean;
+  readonly hasCnpj: boolean;
+} {
+  const hasHyphen = text.indexOf('-') >= 0;
+  const hasDot = hasHyphen && text.indexOf('.') >= 0;
+  let hasCpf = hasDot && CPF_PII_PATTERN.test(text);
+  let hasCnpj = hasDot && text.indexOf('/') >= 0 && CNPJ_PII_PATTERN.test(text);
+  if ((hasCpf && hasCnpj) || !HAS_ELEVEN_CONSECUTIVE_DIGITS_RX.test(text)) {
+    return { hasCpf, hasCnpj };
   }
-  return false;
-}
 
-function containsCnpjPii(text: string): boolean {
-  if (CNPJ_PII_PATTERN.test(text)) return true;
-  for (const match of text.matchAll(UNMASKED_DIGITS_11_OR_14_RX)) {
-    const token = match[1] ?? '';
-    if (token.length === 14 && isValidCnpjDigitsModulo11(token)) {
-      return true;
+  const len = text.length;
+  let i = 0;
+  while (i < len) {
+    const code = text.charCodeAt(i);
+    if (code < 48 || code > 57) {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    i += 1;
+    while (i < len) {
+      const next = text.charCodeAt(i);
+      if (next < 48 || next > 57) break;
+      i += 1;
+    }
+    const runLen = i - start;
+    if (runLen !== 11 && runLen !== 14) continue;
+    if (start > 0 && isAsciiHexCharCode(text.charCodeAt(start - 1))) continue;
+    if (i < len && isAsciiHexCharCode(text.charCodeAt(i))) continue;
+    if (runLen === 11 && !hasCpf) {
+      if (isValidCpfDigitsModulo11(text.slice(start, i))) {
+        hasCpf = true;
+        if (hasCnpj) break;
+      }
+    } else if (runLen === 14 && !hasCnpj) {
+      if (isValidCnpjDigitsModulo11(text.slice(start, i))) {
+        hasCnpj = true;
+        if (hasCpf) break;
+      }
     }
   }
-  return false;
+
+  return { hasCpf, hasCnpj };
 }
 
 const AUDIT_FIELD_LABELS_PT_BR: Readonly<
@@ -1743,7 +1841,7 @@ export function auditCustomPackageBeforeLocalExport(
     if (typeof rawValue !== 'string' || rawValue.length === 0) continue;
     const fieldLabel = AUDIT_FIELD_LABELS_PT_BR[field];
 
-    if (LOCAL_PATH_PATTERNS.some((rx) => rx.test(rawValue))) {
+    if (containsLocalFilesystemPathLeak(rawValue)) {
       violations.push(
         Object.freeze({
           code: 'LOCAL_FILESYSTEM_PATH_LEAK',
@@ -1753,7 +1851,7 @@ export function auditCustomPackageBeforeLocalExport(
       );
     }
 
-    if (SIGNED_OR_SECRET_PATTERNS.some((rx) => rx.test(rawValue))) {
+    if (containsSignedUrlOrSecretTokenLeak(rawValue)) {
       violations.push(
         Object.freeze({
           code: 'SIGNED_URL_OR_SECRET_TOKEN_LEAK',
@@ -1773,7 +1871,8 @@ export function auditCustomPackageBeforeLocalExport(
       );
     }
 
-    if (containsCpfPii(rawValue)) {
+    const { hasCpf, hasCnpj } = detectCpfAndCnpjPii(rawValue);
+    if (hasCpf) {
       violations.push(
         Object.freeze({
           code: 'PII_CPF_LEAK',
@@ -1783,7 +1882,7 @@ export function auditCustomPackageBeforeLocalExport(
       );
     }
 
-    if (containsCnpjPii(rawValue)) {
+    if (hasCnpj) {
       violations.push(
         Object.freeze({
           code: 'PII_CNPJ_LEAK',

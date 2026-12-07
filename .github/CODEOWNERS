@@ -1,0 +1,5 @@
+# Mandatory owner review for all files, GitHub workflows, CLA, and dual-licensing governance.
+* @calvinsiost
+/.github/ @calvinsiost
+/CLA.md @calvinsiost
+/LICENSE* @calvinsiost

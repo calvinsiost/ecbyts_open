@@ -4,23 +4,36 @@ import type { SupportedLocale } from '../contracts/types.ts';
 
 export interface ShellUiCopy {
   readonly topbarMap3d: string;
+  readonly topbarChat: string;
+  readonly topbarChatHint: string;
+  readonly topbarSeals: string;
+  readonly topbarSealsHint: string;
+  readonly topbarInviteFriend: string;
+  readonly topbarInviteShort: string;
   readonly topbarProjects: string;
   readonly topbarDataSheets: string;
+  readonly topbarDataShort: string;
   readonly topbarDreAnalysis: string;
+  readonly topbarDreShort: string;
   readonly topbarReports: string;
   readonly topbarFocus3d: string;
   readonly topbarPanels: string;
   readonly topbarAccount: string;
   readonly topbarMore: string;
   readonly topbarSignInUp: string;
+  readonly topbarSignInShort: string;
   readonly topbarLocaleAria: string;
   readonly mobileMyProjects: string;
   readonly mobileDataShort: string;
   readonly mobileSignInFree: string;
   readonly mobileTabMap3d: string;
+  readonly mobileTabChat: string;
+  readonly mobileTabSeals: string;
+  readonly mobileTabMore: string;
   readonly mobileTabData: string;
   readonly mobileTabProjects: string;
   readonly mobileTabReports: string;
+  readonly hudQrSealAction: string;
   readonly morePrizes: string;
   readonly moreGovernance: string;
   readonly morePlugins: string;
@@ -117,23 +130,36 @@ export interface ShellUiCopy {
 
 const PT_BR_COPY: ShellUiCopy = Object.freeze({
   topbarMap3d: 'Mapa 3D',
+  topbarChat: 'Chat',
+  topbarChatHint: 'IA R$ 0',
+  topbarSeals: 'Selos',
+  topbarSealsHint: '20 grátis',
+  topbarInviteFriend: 'Convide um amigo',
+  topbarInviteShort: 'Convidar',
   topbarProjects: 'Projetos',
   topbarDataSheets: 'Dados e Planilhas',
+  topbarDataShort: 'Dados',
   topbarDreAnalysis: 'DRE e Análise',
+  topbarDreShort: 'DRE',
   topbarReports: 'Relatórios',
   topbarFocus3d: 'Foco 3D',
   topbarPanels: 'Painéis',
   topbarAccount: 'Conta',
   topbarMore: 'Mais \u25BE',
   topbarSignInUp: 'Entrar / Criar Conta',
+  topbarSignInShort: 'Entrar',
   topbarLocaleAria: 'Trocar idioma da interface',
-  mobileMyProjects: 'Meus Projetos',
+  mobileMyProjects: 'Projetos',
   mobileDataShort: 'Dados',
   mobileSignInFree: 'Entrar / Grátis',
   mobileTabMap3d: 'Mapa 3D',
+  mobileTabChat: 'Chat',
+  mobileTabSeals: 'Selos',
+  mobileTabMore: 'Mais',
   mobileTabData: 'Dados',
   mobileTabProjects: 'Projetos',
   mobileTabReports: 'Relatórios',
+  hudQrSealAction: 'Emitir / Ver Selo QR',
   morePrizes: 'Prêmios e Desafios',
   moreGovernance: 'Governança RT e Licenças',
   morePlugins: 'Plugins (.ecbt)',
@@ -232,23 +258,36 @@ const PT_BR_COPY: ShellUiCopy = Object.freeze({
 
 const EN_US_COPY: ShellUiCopy = Object.freeze({
   topbarMap3d: '3D Map',
+  topbarChat: 'Chat',
+  topbarChatHint: 'Free AI',
+  topbarSeals: 'Seals',
+  topbarSealsHint: '20 free',
+  topbarInviteFriend: 'Invite a friend',
+  topbarInviteShort: 'Invite',
   topbarProjects: 'Projects',
   topbarDataSheets: 'Data & Sheets',
+  topbarDataShort: 'Data',
   topbarDreAnalysis: 'P&L & Analysis',
+  topbarDreShort: 'P&L',
   topbarReports: 'Reports',
   topbarFocus3d: '3D Focus',
   topbarPanels: 'Panels',
   topbarAccount: 'Account',
   topbarMore: 'More \u25BE',
   topbarSignInUp: 'Sign in / Sign up',
+  topbarSignInShort: 'Sign in',
   topbarLocaleAria: 'Switch interface language',
-  mobileMyProjects: 'My Projects',
+  mobileMyProjects: 'Projects',
   mobileDataShort: 'Data',
   mobileSignInFree: 'Sign in / Free',
   mobileTabMap3d: '3D Map',
+  mobileTabChat: 'Chat',
+  mobileTabSeals: 'Seals',
+  mobileTabMore: 'More',
   mobileTabData: 'Data',
   mobileTabProjects: 'Projects',
   mobileTabReports: 'Reports',
+  hudQrSealAction: 'Issue / View QR Seal',
   morePrizes: 'Prizes & Challenges',
   moreGovernance: 'Technical Governance & Permits',
   morePlugins: 'Plugins (.ecbt)',
@@ -347,23 +386,36 @@ const EN_US_COPY: ShellUiCopy = Object.freeze({
 
 const ES_COPY: ShellUiCopy = Object.freeze({
   topbarMap3d: 'Mapa 3D',
+  topbarChat: 'Chat',
+  topbarChatHint: 'IA Gratis',
+  topbarSeals: 'Sellos',
+  topbarSealsHint: '20 gratis',
+  topbarInviteFriend: 'Invitar a un amigo',
+  topbarInviteShort: 'Invitar',
   topbarProjects: 'Proyectos',
   topbarDataSheets: 'Datos y Hojas',
+  topbarDataShort: 'Datos',
   topbarDreAnalysis: 'Estado y Análisis',
+  topbarDreShort: 'E&R',
   topbarReports: 'Informes',
   topbarFocus3d: 'Enfoque 3D',
   topbarPanels: 'Paneles',
   topbarAccount: 'Cuenta',
   topbarMore: 'Más \u25BE',
   topbarSignInUp: 'Entrar / Crear cuenta',
+  topbarSignInShort: 'Entrar',
   topbarLocaleAria: 'Cambiar idioma de la interfaz',
-  mobileMyProjects: 'Mis Proyectos',
+  mobileMyProjects: 'Proyectos',
   mobileDataShort: 'Datos',
   mobileSignInFree: 'Entrar / Gratis',
   mobileTabMap3d: 'Mapa 3D',
+  mobileTabChat: 'Chat',
+  mobileTabSeals: 'Sellos',
+  mobileTabMore: 'Más',
   mobileTabData: 'Datos',
   mobileTabProjects: 'Proyectos',
   mobileTabReports: 'Informes',
+  hudQrSealAction: 'Emitir / Ver Sello QR',
   morePrizes: 'Premios y Desafíos',
   moreGovernance: 'Gobernanza RT y Permisos',
   morePlugins: 'Plugins (.ecbt)',

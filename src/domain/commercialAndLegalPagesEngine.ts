@@ -41,6 +41,7 @@ import {
   buildEcbytsFaviconDataUri,
   renderEcbytsDropletSvg,
 } from './brandIdentity.ts';
+import { ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL } from './friendInviteShareEngine.ts';
 
 const ECBYTS_BUILD_HASH = 'b55b31d';
 const ECBYTS_RELEASE_CLASS = 'R0';
@@ -478,6 +479,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .btn-primary:hover{background:var(--accent-hover);color:var(--accent-ink)}
 .btn-secondary{background:var(--surface-alt);color:var(--ink);border-color:var(--border)}
 .btn-secondary:hover{border-color:var(--accent);color:var(--ink)}
+.btn-whatsapp{background:#0f766e;color:#ffffff;border-color:#14b8a6}
+.btn-whatsapp:hover{background:#115e59;border-color:#2dd4bf;color:#ffffff}
+.footer-community-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:22px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt)}
+.footer-community-bar p{margin:0;font-size:.9rem;color:var(--ink)}
 .section{margin-block:30px}
 .section h2{font-size:1.45rem;margin:0 0 12px;letter-spacing:-.015em}
 .section h3{font-size:1.12rem;margin:0 0 8px}
@@ -1068,6 +1073,10 @@ function renderHtmlDocument(params: HtmlDocumentParams): string {
   </main>
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-community-bar" data-ecbyts-community="whatsapp-group-footer">
+        <p>${isDeDoc ? 'Offene Fachcommunity: Fragen, Neuigkeiten und direkter Austausch mit ecbyts-Nutzern.' : isIntlDoc ? 'Open technical community: Q&amp;A, updates, and direct exchange with ecbyts users.' : 'Comunidade técnica aberta: dúvidas, novidades e troca direta com usuários ecbyts.'}</p>
+        <a class="btn btn-whatsapp" href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer" data-ecbyts-action="footer-whatsapp-community-group">${isDeDoc ? 'WhatsApp-Gruppe' : isIntlDoc ? 'WhatsApp Group' : 'Grupo no WhatsApp'}</a>
+      </div>
       <div class="footer-grid">
         <div class="footer-col">
           <h3>${escapeHtml(chrome.footerProduct)}</h3>
@@ -1098,6 +1107,7 @@ function renderHtmlDocument(params: HtmlDocumentParams): string {
             <li><a href="${appHref}${isIntlDoc ? '&amp;view=etl' : '?view=etl'}">${escapeHtml(chrome.navEtl)}</a></li>
             <li><a href="${appHref}${isIntlDoc ? '&amp;view=reports' : '?view=reports'}">${escapeHtml(chrome.navReports)}</a></li>
             <li><a href="${appHref}${isIntlDoc ? '&amp;view=marketplace' : '?view=marketplace'}">${escapeHtml(chrome.navMarketplacePlugins)}</a></li>
+            <li><a href="${appHref}${isIntlDoc ? '&amp;view=prizes' : '?view=prizes'}">${escapeHtml(chrome.navPrize)}</a></li>
             <li><a href="${locPrefix}/verify-stamp">${escapeHtml(chrome.navVerify)}</a></li>
           </ul>
         </div>
@@ -1108,6 +1118,8 @@ function renderHtmlDocument(params: HtmlDocumentParams): string {
             <li><a href="/courses">${isDeDoc ? 'Schulungspfade (/courses)' : isIntlDoc ? 'Official Training Tracks (/courses)' : 'Trilhas Oficiais de Capacitação (/courses)'}</a></li>
             <li><a href="/library">${isDeDoc ? '3D-Modellbibliothek (/library)' : isIntlDoc ? '3D Model Library (/library)' : 'Biblioteca de Modelos 3D (/library)'}</a></li>
             <li><a href="/prize">${isDeDoc ? 'Wettbewerbe &amp; Preise (/prize)' : isIntlDoc ? 'Challenges &amp; Prizes (/prize)' : 'Desafios e Prêmios (/prize)'}</a></li>
+            <li><a href="/news">${isDeDoc ? 'Neuigkeiten &amp; Releases (/news)' : isIntlDoc ? 'News &amp; Releases (/news)' : 'Notícias e Lançamentos (/news)'}</a></li>
+            <li><a href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer" data-ecbyts-action="footer-whatsapp-group-link">${isDeDoc ? 'WhatsApp-Gruppe (Community)' : isIntlDoc ? 'WhatsApp Group (Community)' : 'Grupo no WhatsApp (Comunidade)'}</a></li>
           </ul>
         </div>
         <div class="footer-col">
@@ -1995,6 +2007,7 @@ function renderContatoPage(origin: string, profile: PublicLocaleProfile): Public
       <p>Fale diretamente com o time certo conforme sua necessidade. Nosso atendimento regular ocorre em dias úteis, das 9h às 18h no horário de Brasília (UTC-3), com retorno inicial em até 1 dia útil.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="/consultoria#diagnostico-tecnico">Abrir Diagnóstico de Consultoria</a>
+        <a class="btn btn-whatsapp" href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer" data-ecbyts-action="contact-whatsapp-community-group">Grupo no WhatsApp</a>
         <a class="btn btn-secondary" href="/verify-stamp">Verificar Selo ISO 14021</a>
       </div>
     </section>

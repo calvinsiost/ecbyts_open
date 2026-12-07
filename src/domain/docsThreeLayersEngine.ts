@@ -6,6 +6,8 @@ import {
   MCP_RESOURCE_URIS,
   MCP_SERVER_NAME,
   MCP_SERVER_VERSION,
+  MCP_SUPPORTED_PROTOCOL_VERSIONS,
+  MCP_TOOL_COUNT,
   createEcbytsMcpServer,
 } from './mcpServerRegistry.ts';
 import type {
@@ -179,9 +181,11 @@ export interface LiveMcpToolSummary {
 
 export interface LiveMcpCatalogSnapshot {
   readonly protocolVersion: typeof MCP_PROTOCOL_VERSION;
+  readonly supportedProtocolVersions: typeof MCP_SUPPORTED_PROTOCOL_VERSIONS;
   readonly serverName: typeof MCP_SERVER_NAME;
   readonly serverVersion: typeof MCP_SERVER_VERSION;
   readonly endpointUrl: string;
+  readonly oauthConnectorEndpointUrl: string;
   readonly toolCount: number;
   readonly privilegeScopes: readonly McpPrivilegeScope[];
   readonly scopeCounts: Readonly<Record<McpPrivilegeScope, number>>;
@@ -262,9 +266,15 @@ export interface OpenApi31Document {
   };
   readonly 'x-ecbyts-mcp': {
     readonly protocolVersion: typeof MCP_PROTOCOL_VERSION;
+    readonly supportedProtocolVersions: typeof MCP_SUPPORTED_PROTOCOL_VERSIONS;
     readonly serverName: typeof MCP_SERVER_NAME;
     readonly serverVersion: typeof MCP_SERVER_VERSION;
     readonly endpoint: string;
+    readonly oauthConnectorEndpoint: string;
+    readonly oauthDiscovery: {
+      readonly protectedResource: string;
+      readonly authorizationServer: string;
+    };
     readonly toolCount: number;
     readonly privilegeScopes: readonly McpPrivilegeScope[];
     readonly tools: readonly {
@@ -1414,9 +1424,11 @@ export function getLiveMcpCatalogSnapshot(origin?: string): LiveMcpCatalogSnapsh
 
   return Object.freeze({
     protocolVersion: server.protocolVersion,
+    supportedProtocolVersions: server.supportedProtocolVersions,
     serverName: server.serverInfo.name,
     serverVersion: server.serverInfo.version,
     endpointUrl: `${safeOrigin}/api/mcp`,
+    oauthConnectorEndpointUrl: `${safeOrigin}/mcp`,
     toolCount: tools.length,
     privilegeScopes: Object.freeze([...MCP_PRIVILEGE_SCOPES]),
     scopeCounts: Object.freeze(counts),
@@ -1444,9 +1456,9 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
       title: 'ecbyts-zero Public REST, Custody & Native MCP API',
       version: mcpCatalog.serverVersion,
       summary:
-        'Clean-room 3D/4D environmental and occupational digital twin API with least-privilege MCP (22 deterministic tools), .ecbt v2 custody, and ISO 14021 first-party self-declaration verification.',
+        `Clean-room 3D/4D environmental and occupational digital twin API with least-privilege MCP (${mcpCatalog.toolCount} deterministic tools, 2025-06-18 & 2025-03-26), OAuth 2.1 connector (/mcp), .ecbt v2 custody, and ISO 14021 first-party self-declaration verification.`,
       description:
-        'Machine-readable OpenAPI 3.1.0 specification covering health, agent readiness, signed Bearer sessions, least-privilege MCP token issuance, JSON-RPC 2.0 Streamable HTTP MCP (/api/mcp), multi-tenant project snapshots, public ISO 14021 first-party self-declaration seal verification, consulting intake, LGPD portability export, and agent discovery artifacts.',
+        `Machine-readable OpenAPI 3.1.0 specification covering health, agent readiness, signed Bearer sessions, least-privilege MCP token issuance, official OAuth 2.1 Streamable HTTP MCP connector (POST /mcp with RFC 9728/8414, PKCE S256 & DCR for Claude.ai and Claude Code), direct JSON-RPC 2.0 MCP (POST /api/mcp), multi-tenant project snapshots, public ISO 14021 first-party self-declaration seal verification, consulting intake, LGPD portability export, and agent discovery artifacts. Legacy static ecb_live_* keys from the retired environment were replaced by OAuth 2.1 and scoped tokens minted via POST /api/auth/mcp-token.`,
       license: {
         name: 'AGPL-3.0-only',
         identifier: 'AGPL-3.0-only',
@@ -1513,7 +1525,7 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
           operationId: 'getAgentReadiness',
           summary: 'AI agent readiness and MCP capability probe',
           description:
-            'Reports live MCP protocol version, tool count (22), least-privilege enforcement status, idempotency support, and canonical discovery endpoints.',
+            `Reports live MCP protocol versions (2025-06-18 & 2025-03-26), tool count (${mcpCatalog.toolCount}), least-privilege enforcement status, idempotency support, and canonical discovery endpoints.`,
           tags: ['Health & Agent Readiness'],
           responses: {
             '200': {
@@ -1571,7 +1583,7 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
           operationId: 'issueScopedMcpToken',
           summary: 'Mint a least-privilege Bearer token for an AI agent',
           description:
-            'Exchanges an authenticated user_session token for a scoped mcp_token restricted to the role-permitted subset of read_only, simulate_pure, mutate_twin, and custody_sign.',
+            'Exchanges an authenticated user_session token for a scoped mcp_token restricted to the role-permitted subset of read_only, simulate_pure, mutate_twin, and custody_sign. Replaces retired legacy static ecb_live_* API keys.',
           tags: ['Authentication & Least-Privilege Tokens'],
           security: [{ BearerSessionAuth: [] }],
           requestBody: {
@@ -1599,14 +1611,39 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
           },
         },
       },
+      '/mcp': {
+        post: {
+          operationId: 'invokeOAuthMcpConnector',
+          summary: `Official OAuth 2.1 Streamable HTTP MCP Connector (${mcpCatalog.toolCount} live tools, Claude.ai & Claude Code)`,
+          description:
+            'Primary OAuth 2.1 MCP connector supporting protocol versions 2025-06-18 and 2025-03-26 with RFC 9728 Protected Resource Metadata, RFC 8414 Authorization Server Metadata, PKCE S256, and Dynamic Client Registration (DCR). Legacy ecb_live_* static keys are retired.',
+          tags: ['Model Context Protocol (MCP)'],
+          security: [{ OAuth21PkceAuth: [] }, { BearerMcpTokenAuth: [] }],
+          requestBody: {
+            required: true,
+            description: 'JSON-RPC 2.0 MCP request payload.',
+            content: { 'application/json': { schema: jsonRef('McpJsonRpcRequest') } },
+          },
+          responses: {
+            '200': {
+              description: 'JSON-RPC 2.0 MCP response.',
+              content: { 'application/json': { schema: jsonRef('McpJsonRpcResponse') } },
+            },
+            '401': {
+              description: 'OAuth 2.1 Bearer challenge with RFC 9728 resource_metadata pointer.',
+              content: { 'application/json': { schema: jsonRef('ErrorResponse') } },
+            },
+          },
+        },
+      },
       '/api/mcp': {
         post: {
           operationId: 'invokeMcpJsonRpc',
-          summary: `JSON-RPC 2.0 Streamable HTTP MCP endpoint (${mcpCatalog.toolCount} live tools)`,
+          summary: `Direct JSON-RPC 2.0 Streamable HTTP MCP endpoint (${mcpCatalog.toolCount} live tools)`,
           description:
-            'Handles MCP initialize, ping, tools/list, tools/call, resources/list, and resources/read. Unauthenticated requests default strictly to read_only scope; elevated scopes require a signed Bearer token. Supports Idempotency-Key (<= 256 chars) for safe retries.',
+            'Handles MCP initialize (negotiating 2025-06-18 and 2025-03-26), ping, tools/list, tools/call, resources/list, and resources/read. Unauthenticated requests default strictly to read_only scope; elevated scopes require a signed Bearer token from POST /api/auth/mcp-token or OAuth 2.1. Supports Idempotency-Key (<= 256 chars) for safe retries.',
           tags: ['Model Context Protocol (MCP)'],
-          security: [{}, { BearerMcpTokenAuth: [] }],
+          security: [{}, { BearerMcpTokenAuth: [] }, { OAuth21PkceAuth: [] }],
           parameters: [
             {
               name: 'Idempotency-Key',
@@ -1852,12 +1889,42 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
           operationId: 'getLlmsFullTxt',
           summary: 'Complete plain-text Markdown reference for AI agents & LLMs',
           description:
-            'Returns the complete machine-readable reference covering auth flow, all 22 live MCP tools and scopes, WebMCP browser contract, .ecbt v2 custody schema, Excel Add-in formulas, CLI commands, and normative limits.',
+            `Returns the complete machine-readable reference covering OAuth 2.1 (/mcp) & scoped token auth flow, all ${mcpCatalog.toolCount} live MCP tools and scopes, WebMCP browser contract, .ecbt v2 custody schema, Excel Add-in formulas, CLI commands, and normative limits.`,
           tags: ['Agent Discovery & Schemas'],
           responses: {
             '200': {
               description: 'Complete plain-text Markdown agent reference.',
               content: { 'text/plain': { schema: { type: 'string' } } },
+            },
+          },
+        },
+      },
+      '/.well-known/oauth-protected-resource': {
+        get: {
+          operationId: 'getOAuthProtectedResourceMetadata',
+          summary: 'RFC 9728 OAuth 2.1 Protected Resource Metadata for /mcp',
+          description:
+            'Returns canonical RFC 9728 protected resource metadata advertising the /mcp endpoint, authorization server URL, and supported least-privilege scopes.',
+          tags: ['Agent Discovery & Schemas'],
+          responses: {
+            '200': {
+              description: 'RFC 9728 Protected Resource Metadata JSON.',
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          },
+        },
+      },
+      '/.well-known/oauth-authorization-server': {
+        get: {
+          operationId: 'getOAuthAuthorizationServerMetadata',
+          summary: 'RFC 8414 OAuth 2.1 Authorization Server Metadata (PKCE S256 & DCR)',
+          description:
+            'Returns canonical RFC 8414 authorization server metadata declaring authorize, token, dynamic client registration, and PKCE S256 support for Claude.ai and Claude Code.',
+          tags: ['Agent Discovery & Schemas'],
+          responses: {
+            '200': {
+              description: 'RFC 8414 Authorization Server Metadata JSON.',
+              content: { 'application/json': { schema: { type: 'object' } } },
             },
           },
         },
@@ -1904,7 +1971,14 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
           scheme: 'bearer',
           bearerFormat: 'ecbyts-scoped-mcp-token',
           description:
-            'Signed least-privilege mcp_token issued by POST /api/auth/mcp-token carrying explicit scopes (read_only, simulate_pure, mutate_twin, custody_sign).',
+            'Signed least-privilege mcp_token issued by POST /api/auth/mcp-token carrying explicit scopes (read_only, simulate_pure, mutate_twin, custody_sign). Replaces retired legacy ecb_live_* keys.',
+        },
+        OAuth21PkceAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'oauth2.1-pkce-s256',
+          description:
+            'OAuth 2.1 Bearer access token obtained via PKCE S256 and Dynamic Client Registration (RFC 9728 / RFC 8414) for the official /mcp connector (Claude.ai & Claude Code).',
         },
       },
       schemas: {
@@ -2249,9 +2323,15 @@ export function buildOpenApi31Spec(origin?: string): OpenApi31Document {
     },
     'x-ecbyts-mcp': {
       protocolVersion: mcpCatalog.protocolVersion,
+      supportedProtocolVersions: mcpCatalog.supportedProtocolVersions,
       serverName: mcpCatalog.serverName,
       serverVersion: mcpCatalog.serverVersion,
       endpoint: mcpCatalog.endpointUrl,
+      oauthConnectorEndpoint: mcpCatalog.oauthConnectorEndpointUrl,
+      oauthDiscovery: {
+        protectedResource: `${safeOrigin}/.well-known/oauth-protected-resource`,
+        authorizationServer: `${safeOrigin}/.well-known/oauth-authorization-server`,
+      },
       toolCount: mcpCatalog.toolCount,
       privilegeScopes: mcpCatalog.privilegeScopes,
       tools: mcpCatalog.tools.map((tool) => ({
@@ -2278,7 +2358,7 @@ export function generateLlmsFullTxt(origin?: string): string {
   const lines: string[] = [
     '# ecbyts-zero — Complete Machine-Readable Documentation (/llms-full.txt)',
     '',
-    `> Origin: ${safeOrigin} | License: AGPL-3.0-only | Schema: ${DOCS_ENGINE_SCHEMA_VERSION} | OpenAPI: ${OPENAPI_SPEC_VERSION} | MCP: ${mcpCatalog.protocolVersion}`,
+    `> Origin: ${safeOrigin} | License: AGPL-3.0-only | Schema: ${DOCS_ENGINE_SCHEMA_VERSION} | OpenAPI: ${OPENAPI_SPEC_VERSION} | MCP: ${mcpCatalog.supportedProtocolVersions.join(' & ')}`,
     '',
     '## 1. Platform Overview & Headline Indicators',
     '- ecbyts-zero is a clean-room modular 3D/4D environmental and occupational digital twin platform written in strict TypeScript with zero legacy code reuse.',
@@ -2290,19 +2370,25 @@ export function generateLlmsFullTxt(origin?: string): string {
     `  - Layer 2 — Scientific & Normative Encyclopedia (${SCIENTIFIC_ENCYCLOPEDIA_ENTRIES.length} chapters): ${safeOrigin}/references`,
     `  - Layer 3 — Interactive Dev & AI Agent Portal (OpenAPI 3.1 + ${mcpCatalog.toolCount} MCP Tools): ${safeOrigin}/api-docs`,
     '',
-    '## 2. Authentication & Least-Privilege Flow',
-    '1. Obtain a signed user session Bearer token:',
-    `   - \`POST ${safeOrigin}/api/auth/session\` with JSON body \`{"email":"engineer@example.org","organizationId":"org-demo","role":"analyst"}\` -> returns \`201\` with \`token\` (\`Bearer\`).`,
-    `2. Inspect active session: \`GET ${safeOrigin}/api/auth/me\` with header \`Authorization: Bearer <ECBYTS_SESSION_TOKEN>\`.`,
-    '3. Mint a least-privilege agent MCP token:',
-    `   - \`POST ${safeOrigin}/api/auth/mcp-token\` with \`Authorization: Bearer <ECBYTS_SESSION_TOKEN>\` and body \`{"agentId":"field-audit-agent","scopes":["read_only","simulate_pure"]}\`.`,
-    '4. Invoke native MCP over Streamable HTTP JSON-RPC 2.0:',
-    `   - \`POST ${safeOrigin}/api/mcp\` with \`Authorization: Bearer <ECBYTS_MCP_TOKEN>\` and optional \`Idempotency-Key\` header (max 256 chars; cached replays return \`X-Idempotency-Replay: true\`).`,
-    '   - Unauthenticated calls to `/api/mcp` are strictly restricted to `read_only` scope.',
-    `   - Privilege scopes (least-privilege order): ${mcpCatalog.privilegeScopes.map((s) => `\`${s}\``).join(', ')}.`,
+    '## 2. Authentication, Official OAuth 2.1 Connector & Least-Privilege Flow',
+    '- **Official OAuth 2.1 MCP Connector (Claude.ai & Claude Code):**',
+    `  - Endpoint: \`POST ${safeOrigin}/mcp\` (negotiates MCP protocol versions \`2025-06-18\` and \`2025-03-26\`).`,
+    `  - Discovery: RFC 9728 Protected Resource Metadata (\`${safeOrigin}/.well-known/oauth-protected-resource\`) and RFC 8414 Authorization Server Metadata (\`${safeOrigin}/.well-known/oauth-authorization-server\`), supporting PKCE \`S256\` and Dynamic Client Registration (DCR).`,
+    '- **Direct Scoped Bearer Token Flow (`/api/mcp`):**',
+    '  1. Obtain a signed user session Bearer token:',
+    `     - \`POST ${safeOrigin}/api/auth/session\` with JSON body \`{"email":"engineer@example.org","organizationId":"org-demo","role":"analyst"}\` -> returns \`201\` with \`token\` (\`Bearer\`).`,
+    `  2. Inspect active session: \`GET ${safeOrigin}/api/auth/me\` with header \`Authorization: Bearer <ECBYTS_SESSION_TOKEN>\`.`,
+    '  3. Mint a least-privilege agent MCP token:',
+    `     - \`POST ${safeOrigin}/api/auth/mcp-token\` with \`Authorization: Bearer <ECBYTS_SESSION_TOKEN>\` and body \`{"agentId":"field-audit-agent","scopes":["read_only","simulate_pure"]}\`.`,
+    '  4. Invoke native MCP over Streamable HTTP JSON-RPC 2.0:',
+    `     - \`POST ${safeOrigin}/api/mcp\` with \`Authorization: Bearer <ECBYTS_MCP_TOKEN>\` and optional \`Idempotency-Key\` header (max 256 chars; cached replays return \`X-Idempotency-Replay: true\`).`,
+    '     - Unauthenticated calls to `/api/mcp` are strictly restricted to `read_only` scope.',
+    `     - Privilege scopes (least-privilege order): ${mcpCatalog.privilegeScopes.map((s) => `\`${s}\``).join(', ')}.`,
+    '- **Legacy Key Migration Notice:** Legacy static `ecb_live_*` keys from the retired legacy environment have been deprecated and retired in favor of OAuth 2.1 (`POST /mcp`) and least-privilege scoped tokens minted via `POST /api/auth/mcp-token`.',
     '',
     `## 3. Live Native MCP Tools Catalog (${mcpCatalog.toolCount} Deterministic Tools)`,
-    `- Server: \`${mcpCatalog.serverName}\` v${mcpCatalog.serverVersion} | Protocol: \`${mcpCatalog.protocolVersion}\` | Endpoint: \`${mcpCatalog.endpointUrl}\``,
+    `- Server: \`${mcpCatalog.serverName}\` v${mcpCatalog.serverVersion} | Protocols: \`${mcpCatalog.supportedProtocolVersions.join('`, `')}\` | OAuth 2.1 Connector: \`${mcpCatalog.oauthConnectorEndpointUrl}\` | Direct Endpoint: \`${mcpCatalog.endpointUrl}\``,
+    `- Includes all 22 core least-privilege tools plus 11 legacy compatibility and connector tools (\`list_models\`, \`get_model_summary\`, \`get_elements\`, \`get_observations\`, \`list_campaigns\`, \`check_exceedances\`, \`ecbyts_query_spatial_point\`, \`ecbyts_compute_plume_volume\`, \`ecbyts_verify_seal_custody\`, \`ecbyts_build_reproducible_manifest\`, \`ecbyts_route_hybrid_inference\`).`,
     `- Scope distribution: \`read_only\`=${mcpCatalog.scopeCounts.read_only}, \`simulate_pure\`=${mcpCatalog.scopeCounts.simulate_pure}, \`mutate_twin\`=${mcpCatalog.scopeCounts.mutate_twin}, \`custody_sign\`=${mcpCatalog.scopeCounts.custody_sign}.`,
     '',
     ...mcpCatalog.tools.map((tool, index) => {
@@ -2380,6 +2466,8 @@ export function generateLlmsFullTxt(origin?: string): string {
     `- [Concise LLM Index](${safeOrigin}/llms.txt)`,
     `- [Complete LLM Reference](${safeOrigin}/llms-full.txt)`,
     `- [A2A Agent Card](${safeOrigin}/.well-known/agent-card.json)`,
+    `- [OAuth 2.1 Protected Resource Metadata (RFC 9728)](${safeOrigin}/.well-known/oauth-protected-resource)`,
+    `- [OAuth 2.1 Authorization Server Metadata (RFC 8414)](${safeOrigin}/.well-known/oauth-authorization-server)`,
     `- [.ecbt v2 JSON Schema](${safeOrigin}/.well-known/ecbt-v2.schema.json)`,
     `- [Agent Readiness Health](${safeOrigin}/api/health/agent-readiness)`,
     `- [Public ISO 14021 Stamp Verifier](${safeOrigin}/verify-stamp)`,
@@ -2468,14 +2556,14 @@ const DOCS_UI_LABELS_BY_FAMILY: Readonly<Record<PublicLocaleFamily, DocsUiLabels
     normativeLabel: 'Base normativa e científica',
     limitsLabel: 'Limites honestos do modelo',
     doesNotReplaceLabel: 'O que não substitui (ART/TRT/RRT e limites legais)',
-    apiTitle: 'API & Integrações (Desenvolvedores), OpenAPI 3.1 e 22 Ferramentas MCP (/api-docs) — ecbyts',
+    apiTitle: `API & Integrações (Desenvolvedores), OpenAPI 3.1 e ${String(MCP_TOOL_COUNT)} Ferramentas MCP (/api-docs) — ecbyts`,
     apiDescription:
-      'Especificação OpenAPI 3.1.0, catálogo ao vivo das 22 ferramentas MCP com escopos de menor privilégio, contrato WebMCP, funções Excel, CLI e /llms-full.txt.',
+      `Especificação OpenAPI 3.1.0, conector OAuth 2.1 (/mcp) para Claude.ai e Claude Code, catálogo ao vivo das ${String(MCP_TOOL_COUNT)} ferramentas MCP com escopos de menor privilégio, contrato WebMCP, funções Excel, CLI e /llms-full.txt.`,
     apiHeading: 'API & Integrações (Desenvolvedores e Agentes de IA)',
     apiIntro:
-      'Integre aplicações, planilhas e agentes autônomos via REST OpenAPI 3.1.0, JSON-RPC 2.0 MCP (/api/mcp) com menor privilégio, WebMCP com aprovação humana (HITL) e verificação offline.',
+      'Integre aplicações, planilhas e agentes autônomos via Conector OAuth 2.1 oficial (POST /mcp, RFC 9728/8414, PKCE S256 e DCR para Claude.ai e Claude Code), endpoint direto JSON-RPC 2.0 MCP (POST /api/mcp), REST OpenAPI 3.1.0, WebMCP com aprovação humana (HITL) e verificação offline.',
     endpointsHeading: 'Endpoints REST & Descoberta (OpenAPI 3.1.0)',
-    mcpCatalogHeading: 'Catálogo ao vivo das 22 ferramentas MCP nativas',
+    mcpCatalogHeading: `Catálogo ao vivo das ${String(MCP_TOOL_COUNT)} ferramentas MCP nativas`,
     webMcpHeading: 'Contrato WebMCP no navegador e fluxo de autenticação',
     excelCliHeading: 'Funções personalizadas Excel Add-in e comandos CLI',
     filterNoticePrefix: 'Filtro aplicado:',
@@ -2515,14 +2603,14 @@ const DOCS_UI_LABELS_BY_FAMILY: Readonly<Record<PublicLocaleFamily, DocsUiLabels
     normativeLabel: 'Normative & Scientific Basis',
     limitsLabel: 'Honest Model Limits',
     doesNotReplaceLabel: 'What This Does Not Replace (ART/TRT/RRT & Accreditation Boundaries)',
-    apiTitle: 'API & Integrations (Developers), OpenAPI 3.1 & 22 Live MCP Tools (/api-docs) — ecbyts',
+    apiTitle: `API & Integrations (Developers), OpenAPI 3.1 & ${String(MCP_TOOL_COUNT)} Live MCP Tools (/api-docs) — ecbyts`,
     apiDescription:
-      'OpenAPI 3.1.0 specification, live catalog of all 22 least-privilege MCP tools, WebMCP browser contract, Excel Add-in formulas, CLI commands, and /llms-full.txt.',
+      `OpenAPI 3.1.0 specification, official OAuth 2.1 MCP connector (/mcp) for Claude.ai and Claude Code, live catalog of all ${String(MCP_TOOL_COUNT)} least-privilege MCP tools, WebMCP browser contract, Excel Add-in formulas, CLI commands, and /llms-full.txt.`,
     apiHeading: 'API & Integrations (Developers & AI Agents)',
     apiIntro:
-      'Connect services, spreadsheets, and autonomous AI agents using OpenAPI 3.1.0 REST endpoints, least-privilege JSON-RPC 2.0 MCP (/api/mcp), HITL WebMCP, and offline CLI verification.',
+      'Connect services, spreadsheets, and autonomous AI agents via the official OAuth 2.1 MCP connector (POST /mcp, RFC 9728/8414, PKCE S256 & DCR for Claude.ai and Claude Code), direct least-privilege JSON-RPC 2.0 MCP (POST /api/mcp), OpenAPI 3.1.0 REST endpoints, HITL WebMCP, and offline CLI verification.',
     endpointsHeading: 'REST & Discovery Endpoints (OpenAPI 3.1.0)',
-    mcpCatalogHeading: 'Live Native MCP Catalog (22 Deterministic Tools)',
+    mcpCatalogHeading: `Live Native MCP Catalog (${String(MCP_TOOL_COUNT)} Deterministic Tools)`,
     webMcpHeading: 'WebMCP Browser Contract & Auth Flow',
     excelCliHeading: 'Excel Add-in Custom Functions & CLI Reference',
     filterNoticePrefix: 'Active filter:',
@@ -2562,14 +2650,14 @@ const DOCS_UI_LABELS_BY_FAMILY: Readonly<Record<PublicLocaleFamily, DocsUiLabels
     normativeLabel: 'Base normativa y científica',
     limitsLabel: 'Límites honestos del modelo',
     doesNotReplaceLabel: 'Qué no sustituye (ART/TRT/RRT y límites legales)',
-    apiTitle: 'API e Integraciones (Desarrolladores), OpenAPI 3.1 y 22 Herramientas MCP (/api-docs) — ecbyts',
+    apiTitle: `API e Integraciones (Desarrolladores), OpenAPI 3.1 y ${String(MCP_TOOL_COUNT)} Herramientas MCP (/api-docs) — ecbyts`,
     apiDescription:
-      'Especificación OpenAPI 3.1.0, catálogo en vivo de 22 herramientas MCP con mínimo privilegio, contrato WebMCP, funciones Excel, CLI y /llms-full.txt.',
+      `Especificación OpenAPI 3.1.0, conector OAuth 2.1 (/mcp) para Claude.ai y Claude Code, catálogo en vivo de ${String(MCP_TOOL_COUNT)} herramientas MCP con mínimo privilegio, contrato WebMCP, funciones Excel, CLI y /llms-full.txt.`,
     apiHeading: 'API e Integraciones (Desarrolladores y Agentes de IA)',
     apiIntro:
-      'Integra aplicaciones y agentes autónomos mediante REST OpenAPI 3.1.0, JSON-RPC 2.0 MCP (/api/mcp), WebMCP con supervisión humana y verificación offline.',
+      'Integra aplicaciones y agentes autónomos mediante el conector oficial OAuth 2.1 (POST /mcp, RFC 9728/8414, PKCE S256 y DCR), endpoint directo JSON-RPC 2.0 MCP (POST /api/mcp), REST OpenAPI 3.1.0, WebMCP con supervisión humana y verificación offline.',
     endpointsHeading: 'Endpoints REST y Descubrimiento (OpenAPI 3.1.0)',
-    mcpCatalogHeading: 'Catálogo en vivo de 22 herramientas MCP',
+    mcpCatalogHeading: `Catálogo en vivo de ${String(MCP_TOOL_COUNT)} herramientas MCP`,
     webMcpHeading: 'Contrato WebMCP en navegador y autenticación',
     excelCliHeading: 'Funciones Excel Add-in y comandos CLI',
     filterNoticePrefix: 'Filtro activo:',
@@ -2609,14 +2697,14 @@ const DOCS_UI_LABELS_BY_FAMILY: Readonly<Record<PublicLocaleFamily, DocsUiLabels
     normativeLabel: 'الأساس المعياري والعلمي',
     limitsLabel: 'الحدود الصريحة للنموذج',
     doesNotReplaceLabel: 'ما لا يحل محله البرنامج (ART/TRT/RRT والحدود النظامية)',
-    apiTitle: 'واجهة API والتكاملات (للمطورين) وOpenAPI 3.1 و22 أداة MCP (/api-docs) — ecbyts',
+    apiTitle: `واجهة API والتكاملات (للمطورين) وOpenAPI 3.1 و${String(MCP_TOOL_COUNT)} أداة MCP (/api-docs) — ecbyts`,
     apiDescription:
-      'مواصفات OpenAPI 3.1.0 وفهرس مباشر لـ 22 أداة MCP بصلاحيات دنيا وعقد WebMCP ودوال Excel وأوامر CLI وملف /llms-full.txt.',
+      `مواصفات OpenAPI 3.1.0 وموصل OAuth 2.1 الرسمي (/mcp) وفهرس مباشر لـ ${String(MCP_TOOL_COUNT)} أداة MCP بصلاحيات دنيا وعقد WebMCP ودوال Excel وأوامر CLI وملف /llms-full.txt.`,
     apiHeading: 'واجهة API والتكاملات (للمطورين ووكلاء الذكاء الاصطناعي)',
     apiIntro:
-      'اربط التطبيقات ووكلاء الذكاء الاصطناعي عبر واجهات REST OpenAPI 3.1.0 وبروتوكول MCP (/api/mcp) وعقد WebMCP والتحقق دون اتصال.',
+      'اربط التطبيقات ووكلاء الذكاء الاصطناعي عبر موصل OAuth 2.1 الرسمي (/mcp) وبروتوكول MCP المباشر (/api/mcp) وواجهات REST OpenAPI 3.1.0 وعقد WebMCP والتحقق دون اتصال.',
     endpointsHeading: 'نقاط النهاية REST والاكتشاف (OpenAPI 3.1.0)',
-    mcpCatalogHeading: 'الفهرس المباشر لـ 22 أداة MCP',
+    mcpCatalogHeading: `الفهرس المباشر لـ ${String(MCP_TOOL_COUNT)} أداة MCP`,
     webMcpHeading: 'عقد WebMCP في المتصفح وتدفق المصادقة',
     excelCliHeading: 'دوال إضافة Excel وأوامر سطر الأوامر CLI',
     filterNoticePrefix: 'التصفية النشطة:',
@@ -3016,13 +3104,23 @@ export function renderDocsHubHtml(
     {
       id: 'agentes-ia-mcp',
       aliasIds: ['ia-lgpd'],
-      tocLabel: isPt ? '6. Agentes IA, MCP (22 Tools) & Excel' : '6. AI Agents, MCP (22 Tools) & Excel',
-      heading: isPt ? '6. Integração para Agentes de IA (MCP), WebMCP, Excel Add-in & CLI' : '6. AI Agents (MCP), WebMCP, Excel Add-in & CLI Integration',
+      tocLabel: isPt ? `6. Agentes IA, MCP (${String(MCP_TOOL_COUNT)} Tools) & Excel` : `6. AI Agents, MCP (${String(MCP_TOOL_COUNT)} Tools) & Excel`,
+      heading: isPt ? '6. Integração para Agentes de IA (Conector OAuth 2.1 MCP), WebMCP, Excel Add-in & CLI' : '6. AI Agents (OAuth 2.1 MCP Connector), WebMCP, Excel Add-in & CLI Integration',
       bodyHtml: isPt
-        ? `<p>A plataforma expõe <strong>22 ferramentas tipadas MCP</strong> com menor privilégio (<code>read_only</code>, <code>simulate_pure</code>, <code>mutate_twin</code>, <code>custody_sign</code>), guarda LGPD que mascara CPF/e-mail/segredos localmente antes do envio a provedores externos, WebMCP no navegador com revisão humana (HITL) e manifesto oficial do Add-in Excel.</p>
-          <p class="meta">Explore os contratos OpenAPI 3.1 e os exemplos de chamada em <a href="/api-docs">/api-docs →</a> · Índice para LLMs em <a href="/llms.txt">/llms.txt</a> e <a href="/llms-full.txt">/llms-full.txt</a>.</p>`
-        : `<p>Exposes <strong>22 least-privilege MCP tools</strong>, browser WebMCP with human-in-the-loop review, OpenAPI 3.1 specs at <a href="/api-docs">/api-docs</a>, and LLM indexes at <a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a>.</p>`,
-      searchCorpus: 'agentes ia mcp 22 tools webmcp hitl lgpd excel add-in cli openapi llms.txt api-docs',
+        ? `<p>A plataforma expõe <strong>${String(MCP_TOOL_COUNT)} ferramentas determinísticas MCP</strong> com negociação dual de protocolo (<code>2025-06-18</code> e <code>2025-03-26</code>) e menor privilégio (<code>read_only</code>, <code>simulate_pure</code>, <code>mutate_twin</code>, <code>custody_sign</code>), incluindo as 11 ferramentas de compatibilidade legada e conector (<code>list_models</code>, <code>get_model_summary</code>, <code>get_elements</code>, <code>get_observations</code>, <code>list_campaigns</code>, <code>check_exceedances</code>, <code>ecbyts_query_spatial_point</code>, <code>ecbyts_compute_plume_volume</code>, <code>ecbyts_verify_seal_custody</code>, <code>ecbyts_build_reproducible_manifest</code> e <code>ecbyts_route_hybrid_inference</code>).</p>
+          <div class="grid">
+            <article class="card"><h3>Conector OAuth 2.1 Oficial (Claude.ai &amp; Claude Code)</h3><p>Conecte diretamente em <code>POST https://ecbyts.com/mcp</code> com descoberta RFC 9728 (<code>/.well-known/oauth-protected-resource</code>), RFC 8414 (<code>/.well-known/oauth-authorization-server</code>), PKCE <code>S256</code> e Dynamic Client Registration (DCR).</p></article>
+            <article class="card"><h3>Endpoint Direto JSON-RPC 2.0 &amp; Migração Transparente</h3><p>Para integrações backend/scripts, use <code>POST https://ecbyts.com/api/mcp</code> com tokens de escopo emitidos via <code>POST /api/auth/mcp-token</code>. <strong>Nota de migração:</strong> chaves estáticas <code>ecb_live_*</code> do ambiente legado foram aposentadas em favor de OAuth 2.1 e tokens com escopo de <code>/api/auth/mcp-token</code>.</p></article>
+          </div>
+          <p class="meta">Inclui guarda LGPD local (mascaramento de CPF/e-mail/segredos), WebMCP com revisão humana (HITL) e manifesto do Add-in Excel. Explore contratos em <a href="/api-docs">/api-docs →</a> · Índice para LLMs em <a href="/llms.txt">/llms.txt</a> e <a href="/llms-full.txt">/llms-full.txt</a>.</p>`
+        : `<p>Exposes <strong>${String(MCP_TOOL_COUNT)} least-privilege deterministic MCP tools</strong> (negotiating <code>2025-06-18</code> &amp; <code>2025-03-26</code>), including the 11 legacy compatibility &amp; connector tools (<code>list_models</code>, <code>get_model_summary</code>, <code>get_elements</code>, <code>get_observations</code>, <code>list_campaigns</code>, <code>check_exceedances</code>, plus 5 spatial/custody/routing tools).</p>
+          <div class="grid">
+            <article class="card"><h3>Official OAuth 2.1 Connector (Claude.ai &amp; Claude Code)</h3><p>Connect via <code>POST https://ecbyts.com/mcp</code> with RFC 9728 (<code>/.well-known/oauth-protected-resource</code>), RFC 8414 (<code>/.well-known/oauth-authorization-server</code>), PKCE <code>S256</code>, and Dynamic Client Registration (DCR).</p></article>
+            <article class="card"><h3>Direct JSON-RPC Endpoint &amp; Migration Notice</h3><p>Use <code>POST https://ecbyts.com/api/mcp</code> with scoped tokens minted via <code>POST /api/auth/mcp-token</code>. <strong>Migration note:</strong> legacy static <code>ecb_live_*</code> keys have been retired in favor of OAuth 2.1 and scoped <code>/api/auth/mcp-token</code> credentials.</p></article>
+          </div>
+          <p class="meta">Includes browser WebMCP with human-in-the-loop review, OpenAPI 3.1 specs at <a href="/api-docs">/api-docs</a>, and LLM indexes at <a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a>.</p>`,
+      searchCorpus:
+        'agentes ia mcp 33 tools oauth 2.1 pkce s256 dcr claude.ai claude code list_models check_exceedances ecb_live migracao webmcp hitl lgpd excel add-in cli openapi llms.txt api-docs',
     },
   ];
 
@@ -3272,7 +3370,17 @@ export function renderApiDocsHtml(
     '      </section>',
     '      <section aria-labelledby="mcp-catalog-heading">',
     `        <h2 id="mcp-catalog-heading">${escapeHtml(labels.mcpCatalogHeading)} (${String(mcpCatalog.toolCount)})</h2>`,
-    `        <p class="meta">Server: <code>${escapeHtml(mcpCatalog.serverName)}</code> v${escapeHtml(mcpCatalog.serverVersion)} · Protocol: <code>${escapeHtml(mcpCatalog.protocolVersion)}</code> · Endpoint: <code>${escapeHtml(mcpCatalog.endpointUrl)}</code></p>`,
+    `        <p class="meta">Server: <code>${escapeHtml(mcpCatalog.serverName)}</code> v${escapeHtml(mcpCatalog.serverVersion)} · Protocols: <code>${escapeHtml(mcpCatalog.supportedProtocolVersions.join(' & '))}</code> · OAuth 2.1 Connector: <code>${escapeHtml(mcpCatalog.oauthConnectorEndpointUrl)}</code> · Direct Endpoint: <code>${escapeHtml(mcpCatalog.endpointUrl)}</code></p>`,
+    '        <div class="grid">',
+    '          <article class="card">',
+    `            <h3>${isPt ? 'Conector OAuth 2.1 Oficial (Claude.ai &amp; Claude Code)' : 'Official OAuth 2.1 Connector (Claude.ai &amp; Claude Code)'}</h3>`,
+    `            <p>${isPt ? `Use <code>POST ${escapeHtml(mcpCatalog.oauthConnectorEndpointUrl)}</code> com descoberta RFC 9728 (<code>/.well-known/oauth-protected-resource</code>), RFC 8414 (<code>/.well-known/oauth-authorization-server</code>), PKCE <code>S256</code> e Dynamic Client Registration (DCR). Negocia <code>2025-06-18</code> e <code>2025-03-26</code>.` : `Connect via <code>POST ${escapeHtml(mcpCatalog.oauthConnectorEndpointUrl)}</code> with RFC 9728 (<code>/.well-known/oauth-protected-resource</code>), RFC 8414 (<code>/.well-known/oauth-authorization-server</code>), PKCE <code>S256</code>, and Dynamic Client Registration (DCR). Negotiates <code>2025-06-18</code> and <code>2025-03-26</code>.`}</p>`,
+    '          </article>',
+    '          <article class="card">',
+    `            <h3>${isPt ? 'Endpoint Direto &amp; Nota de Migração de Chaves Legadas' : 'Direct Endpoint &amp; Legacy Key Migration Notice'}</h3>`,
+    `            <p>${isPt ? `Chamadas diretas em <code>POST ${escapeHtml(mcpCatalog.endpointUrl)}</code> usam tokens com escopo emitidos via <code>POST /api/auth/mcp-token</code>. Chaves estáticas <code>ecb_live_*</code> do ambiente legado foram aposentadas em favor de OAuth 2.1 e tokens com escopo de <code>/api/auth/mcp-token</code>.` : `Direct JSON-RPC calls to <code>POST ${escapeHtml(mcpCatalog.endpointUrl)}</code> use least-privilege tokens minted via <code>POST /api/auth/mcp-token</code>. Legacy static <code>ecb_live_*</code> keys were retired in favor of OAuth 2.1 and scoped <code>/api/auth/mcp-token</code> tokens.`}</p>`,
+    '          </article>',
+    '        </div>',
     '        <div class="table-wrap">',
     '          <table>',
     `            <thead><tr><th>#</th><th>Tool</th><th>Scope</th><th>${isPt ? 'Parâmetros obrigatórios' : 'Required Args'}</th><th>${isPt ? 'Descrição' : 'Description'}</th></tr></thead>`,

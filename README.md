@@ -25,6 +25,12 @@ Requisitos: Node.js 22+ e npm.
 
 ```bash
 npm ci
+npm run gate
+```
+
+Ou execute cada verificador individualmente:
+
+```bash
 npm run typecheck
 npm test
 npm run build

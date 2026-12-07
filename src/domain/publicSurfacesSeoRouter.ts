@@ -266,9 +266,10 @@ export interface SitemapGenerationOptions {
 }
 
 export interface AgentCardAuthScheme {
-  readonly scheme: 'none' | 'bearer';
+  readonly scheme: 'none' | 'bearer' | 'oauth2.1-pkce';
   readonly header?: string;
   readonly tokenFormat?: string;
+  readonly discoveryUrl?: string;
   readonly description: string;
 }
 
@@ -301,13 +302,17 @@ export interface AgentCardDocument {
   readonly authentication: {
     readonly publicRead: AgentCardAuthScheme;
     readonly authenticatedWrite: AgentCardAuthScheme;
+    readonly oauth21Connector: AgentCardAuthScheme;
   };
   readonly capabilities: {
     readonly mcpServer: {
       readonly enabled: true;
       readonly transports: readonly ['streamable-http', 'stdio'];
       readonly protocolVersion: string;
+      readonly supportedProtocolVersions: readonly ['2025-06-18', '2025-03-26'];
+      readonly toolCount: 33;
       readonly endpoint: string;
+      readonly oauthConnectorEndpoint: string;
       readonly documentationUrl: string;
     };
     readonly streaming: true;
@@ -342,6 +347,8 @@ export interface AgentCardDocument {
     readonly verifyStamp: string;
     readonly consultoriaCorporateAi: string;
     readonly environmentalAgencies: string;
+    readonly oauthProtectedResource: string;
+    readonly oauthAuthorizationServer: string;
   };
   readonly skills: readonly AgentCardSkill[];
 }
@@ -1747,7 +1754,7 @@ export function generateLlmsTxt(baseOrigin?: string): string {
   const lines: string[] = [
     '# ecbyts-zero',
     '',
-    '> ECBYTS — Software Ambiental 3D & Gêmeos Digitais: modular 3D/4D environmental and occupational digital twin platform (ECBYTS LTDA, AGPL-3.0-only local core), featuring free no-login CONAMA 420 / CETESB DD 125 and ABNT NBR ISO 14064-1 tools, ultra-fast static public surfaces (LCP < 1.5 s, zero eager Three.js on boot), multilingual support including Arabic RTL (ar-SA), cryptographic custody (.ecbt v2), formal verification (Z3 and Lean 4), and MCP agent discovery.',
+    '> ECBYTS — Hub Ambiental 3D & Gêmeos Digitais: modular 3D/4D environmental and occupational digital twin hub (ECBYTS LTDA, AGPL-3.0-only local core), featuring free no-login CONAMA 420 / CETESB DD 125, US EPA / EU regulatory cartridges, ABNT NBR ISO 14064-1 GHG tools, ultra-fast static public surfaces (LCP < 1.5 s, zero eager Three.js on boot), multilingual support including Arabic RTL (ar-SA), cryptographic custody (.ecbt v2), formal verification (Z3 and Lean 4.36.0), free local AI, and official OAuth 2.1 MCP connector (33 tools at /mcp).',
     '',
     '## Core Architecture and Headline Indicators',
     '- Deterministic TypeScript engineering core built from normative and mathematical specifications.',
@@ -1767,14 +1774,18 @@ export function generateLlmsTxt(baseOrigin?: string): string {
     '- Formal proof layers L1/L2: SMT-LIB / Z3 solver verification, Lean 4 normative proof bundles, and Logical Shadow Zone auditing.',
     '',
     '## Agent Integration and Machine-Readable Discovery',
-    `- [API & MCP Server Documentation](${origin}/api-docs): Model Context Protocol (22 tools), OpenAPI 3.1.0, JSON-RPC 2.0 endpoints, and declarative \`data-ecbyts-*\` DOM contracts.`,
-    `- [Complete LLM Technical Reference](${origin}/llms-full.txt): Exhaustive machine-readable specification of REST, MCP, WebMCP, CLI, and scientific formulas.`,
-    `- [A2A Agent Card JSON](${origin}/.well-known/agent-card.json): Structured JSON capabilities manifest with public-read and bearer-write auth schemes.`,
+    `- [API & MCP Server Documentation](${origin}/api-docs): Model Context Protocol (33 deterministic tools; protocol versions \`2025-06-18\` & \`2025-03-26\`), OpenAPI 3.1.0, JSON-RPC 2.0 endpoints, and declarative \`data-ecbyts-*\` DOM contracts.`,
+    `- [Official OAuth 2.1 MCP Connector (\`/mcp\`)](${origin}/mcp): Streamable HTTP JSON-RPC 2.0 endpoint ready for Claude.ai and Claude Code with OAuth 2.1 (RFC 9728, RFC 8414, PKCE \`S256\`, Dynamic Client Registration).`,
+    `- [Direct Scoped MCP Endpoint (\`/api/mcp\`)](${origin}/api/mcp): Direct JSON-RPC 2.0 endpoint authenticated via least-privilege Bearer tokens minted at \`POST /api/auth/mcp-token\` (legacy \`ecb_live_*\` static keys retired).`,
+    `- [OAuth 2.1 Protected Resource Metadata (RFC 9728)](${origin}/.well-known/oauth-protected-resource): Canonical resource discovery document advertising the \`/mcp\` connector and authorization server.`,
+    `- [OAuth 2.1 Authorization Server Metadata (RFC 8414)](${origin}/.well-known/oauth-authorization-server): Authorization, token, PKCE \`S256\`, and dynamic client registration metadata.`,
+    `- [Complete LLM Technical Reference](${origin}/llms-full.txt): Exhaustive machine-readable specification of REST, MCP (33 tools), WebMCP, CLI, and scientific formulas.`,
+    `- [A2A Agent Card JSON](${origin}/.well-known/agent-card.json): Structured JSON capabilities manifest with public-read, OAuth 2.1 connector, and bearer-write auth schemes.`,
     `- [Public Stamp Verifier](${origin}/verify-stamp): Independent verification for ISO 14021 Self-Declarations and \`.ecbt\` v2 custody bundles.`,
     `- [Canonical Sitemap XML](${origin}/sitemap.xml): Canonical indexable URLs with strictly verified hreflang reciprocity.`,
     '',
     '## Primary Canonical Surfaces (HTTP 200)',
-    `- [Home](${origin}/): Software Ambiental 3D overview, 3-step workflow, CONAMA 420 & ISO 14064-1 tools, and 3D showcase gallery.`,
+    `- [Home](${origin}/): Hub Ambiental 3D overview, 3-step workflow, CONAMA 420, CETESB DD 125, US EPA/EU, ISO 14064-1 & Lean 4.36.0 tools, local AI, OAuth 2.1 MCP (33 tools), and 3D showcase gallery.`,
     `- [3D Digital Twin Studio](${origin}/app): Progressive interactive 3D/4D workspace with zero eager Three.js on initial boot.`,
     `- [3D Models & IBGE Watersheds Library](${origin}/library): 16 interactive 3D reference models, 19 sectors, and 12 CNRH/IBGE hydrographic regions.`,
     `- [Pricing & Plans](${origin}/pricing): Free Local (AGPL-3.0-only), Pro (R$ 49,00/month), ISO 14021 Seal (R$ 25,00), and Enterprise tiers.`,
@@ -1830,7 +1841,15 @@ export function generateWellKnownAgentCardJson(baseOrigin?: string): AgentCardDo
         header: 'Authorization',
         tokenFormat: 'ecbyts-hmac-v1',
         description:
-          'Bearer token authentication required for tenant workspace mutations, 4D solver dispatch, and .ecbt v2 custody sealing.',
+          'Bearer token authentication (minted via POST /api/auth/mcp-token or OAuth 2.1) required for tenant workspace mutations, 4D solver dispatch, and .ecbt v2 custody sealing.',
+      },
+      oauth21Connector: {
+        scheme: 'oauth2.1-pkce',
+        header: 'Authorization',
+        tokenFormat: 'oauth2.1-bearer-pkce-s256',
+        discoveryUrl: `${origin}/.well-known/oauth-protected-resource`,
+        description:
+          'OAuth 2.1 with PKCE S256 and Dynamic Client Registration (RFC 9728 & RFC 8414) for Claude.ai, Claude Code, and MCP connectors targeting POST /mcp.',
       },
     },
     capabilities: {
@@ -1838,7 +1857,10 @@ export function generateWellKnownAgentCardJson(baseOrigin?: string): AgentCardDo
         enabled: true,
         transports: ['streamable-http', 'stdio'],
         protocolVersion: '2025-03-26',
+        supportedProtocolVersions: ['2025-06-18', '2025-03-26'],
+        toolCount: 33,
         endpoint: `${origin}/api/mcp`,
+        oauthConnectorEndpoint: `${origin}/mcp`,
         documentationUrl: `${origin}/api-docs`,
       },
       streaming: true,
@@ -1873,6 +1895,8 @@ export function generateWellKnownAgentCardJson(baseOrigin?: string): AgentCardDo
       verifyStamp: `${origin}/verify-stamp`,
       consultoriaCorporateAi: `${origin}/consultoria#curso-ia-corporativo`,
       environmentalAgencies: `${origin}/references`,
+      oauthProtectedResource: `${origin}/.well-known/oauth-protected-resource`,
+      oauthAuthorizationServer: `${origin}/.well-known/oauth-authorization-server`,
     },
     skills: [
       {
@@ -1980,7 +2004,7 @@ const PUBLIC_PAGE_OG_DESCRIPTORS: Readonly<Record<string, PublicPageOgDescriptor
     titleLine1: 'Formação Corporativa de Agentes',
     titleLine2: 'de IA e Modelagem Ambiental',
     subtitle: 'Trilha executiva e técnica de 12 módulos para equipes de engenharia e dados.',
-    metric: '24 Horas Aplicadas · Governança Humana RT · 22 Ferramentas MCP',
+    metric: '24 Horas Aplicadas · Governança Humana RT · 33 Ferramentas MCP',
     accentHex: '#4AD6A5',
   },
   cursos: {
@@ -1988,7 +2012,7 @@ const PUBLIC_PAGE_OG_DESCRIPTORS: Readonly<Record<string, PublicPageOgDescriptor
     titleLine1: 'Formação Corporativa de Agentes',
     titleLine2: 'de IA e Modelagem Ambiental',
     subtitle: 'Trilha executiva e técnica de 12 módulos para equipes de engenharia e dados.',
-    metric: '24 Horas Aplicadas · Governança Humana RT · 22 Ferramentas MCP',
+    metric: '24 Horas Aplicadas · Governança Humana RT · 33 Ferramentas MCP',
     accentHex: '#4AD6A5',
   },
   library: {
@@ -2058,9 +2082,9 @@ const PUBLIC_PAGE_OG_DESCRIPTORS: Readonly<Record<string, PublicPageOgDescriptor
   'api-docs': {
     badge: 'API E SERVIDOR MCP',
     titleLine1: 'Contrato HTTP REST, OpenAPI 3.1',
-    titleLine2: 'e 22 Ferramentas MCP 2025-03-26',
-    subtitle: 'Integração segura com escopos granulares, idempotência e isolamento RLS.',
-    metric: 'POST /api/mcp · GET /openapi.json · /.well-known/agent-card.json',
+    titleLine2: 'e 33 Ferramentas MCP (2025-06-18)',
+    subtitle: 'Conector OAuth 2.1 (/mcp) + JSON-RPC (/api/mcp) com escopos granulares e RLS.',
+    metric: 'POST /mcp (OAuth 2.1) · POST /api/mcp · /.well-known/agent-card.json',
     accentHex: '#2E6FB7',
   },
   references: {

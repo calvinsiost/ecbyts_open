@@ -1,6 +1,6 @@
 // AGPL-3.0-only — Clean-room HMAC-SHA256 authentication and scoped MCP token verification (AT-096).
 
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { MCP_PRIVILEGE_SCOPES, type McpPrivilegeScope } from '../src/domain/mcpServerRegistry.ts';
 
 export const USER_ROLES = ['owner', 'admin', 'technical_lead', 'analyst', 'viewer'] as const;
@@ -514,4 +514,272 @@ export function verifySupabaseHs256Jwt(
     sub: sub.trim(),
     ...(appMetadata !== undefined ? { appMetadata } : {}),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Clean-Room OAuth 2.1 Envelope, PKCE S256 & Strict Redirect URI Allowlist
+// ---------------------------------------------------------------------------
+
+export const OAUTH_ENVELOPE_KINDS = [
+  'oauth_client',
+  'oauth_code',
+  'oauth_refresh',
+  'oauth_csrf',
+] as const;
+
+export type OAuthEnvelopeKind = (typeof OAUTH_ENVELOPE_KINDS)[number];
+
+export type OAuthEnvelopeVerificationFailureReason =
+  | 'malformed_token'
+  | 'invalid_signature'
+  | 'invalid_payload'
+  | 'kind_mismatch'
+  | 'token_expired';
+
+export type OAuthEnvelopeVerificationResult<T> =
+  | { readonly ok: true; readonly kind: OAuthEnvelopeKind; readonly payload: T }
+  | { readonly ok: false; readonly reason: OAuthEnvelopeVerificationFailureReason };
+
+const OAUTH_ENVELOPE_KIND_SET: ReadonlySet<string> = new Set(OAUTH_ENVELOPE_KINDS);
+const OAUTH_ENVELOPE_DOMAIN_PREFIX = 'ecbt-zero.oauth21.envelope/v1:' as const;
+const PKCE_VERIFIER_RFC7636_REGEX = /^[A-Za-z0-9\-._~]{43,128}$/;
+const PKCE_S256_CHALLENGE_REGEX = /^[A-Za-z0-9_-]{43,128}$/;
+const MAX_OAUTH_REDIRECT_URI_LENGTH = 2048;
+
+const STATIC_ALLOWED_OAUTH_REDIRECT_URIS: ReadonlySet<string> = new Set([
+  'https://claude.ai/api/mcp/auth_callback',
+  'https://claude.com/api/mcp/auth_callback',
+  'https://chatgpt.com/connector_platform_oauth_redirect',
+]);
+
+const ALLOWED_LOOPBACK_OAUTH_PATHS: ReadonlySet<string> = new Set([
+  '/callback',
+  '/oauth/callback',
+]);
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function issueOAuthEnvelopeToken<T>(
+  kind: OAuthEnvelopeKind,
+  payload: T,
+  secretOverride?: string,
+): string {
+  if (!OAUTH_ENVELOPE_KIND_SET.has(kind)) {
+    throw new Error(`Unsupported OAuth envelope token kind: ${String(kind)}`);
+  }
+  if (!isPlainRecord(payload)) {
+    throw new Error('OAuth envelope payload must be a plain JSON object.');
+  }
+  const key = resolveSigningKey(secretOverride);
+  const envelope = { kind, payload };
+  const encodedBody = Buffer.from(JSON.stringify(envelope), 'utf8').toString('base64url');
+  const signingInput = `${OAUTH_ENVELOPE_DOMAIN_PREFIX}${kind}:${encodedBody}`;
+  const signature = createHmac('sha256', key).update(signingInput, 'utf8').digest('base64url');
+  const token = `${encodedBody}.${signature}`;
+  if (token.length > MAX_TOKEN_LENGTH) {
+    throw new Error('OAuth envelope token exceeds maximum permitted length.');
+  }
+  return token;
+}
+
+export function verifyOAuthEnvelopeToken<T>(
+  expectedKind: OAuthEnvelopeKind,
+  token: string,
+  secretOverride?: string,
+  nowSec: number = Math.floor(Date.now() / 1000),
+): OAuthEnvelopeVerificationResult<T> {
+  if (!OAUTH_ENVELOPE_KIND_SET.has(expectedKind)) {
+    return { ok: false, reason: 'kind_mismatch' };
+  }
+  if (typeof token !== 'string' || token.length === 0 || token.length > MAX_TOKEN_LENGTH) {
+    return { ok: false, reason: 'malformed_token' };
+  }
+
+  const segments = token.split('.');
+  if (segments.length !== 2) {
+    return { ok: false, reason: 'malformed_token' };
+  }
+
+  const encodedBody = segments[0];
+  const encodedSig = segments[1];
+  if (
+    encodedBody === undefined ||
+    encodedSig === undefined ||
+    encodedBody.length === 0 ||
+    encodedSig.length === 0 ||
+    !BASE64URL_SEGMENT_REGEX.test(encodedBody) ||
+    !BASE64URL_SEGMENT_REGEX.test(encodedSig)
+  ) {
+    return { ok: false, reason: 'malformed_token' };
+  }
+
+  if (secretOverride !== undefined && secretOverride.length === 0) {
+    return { ok: false, reason: 'invalid_signature' };
+  }
+
+  const key = resolveSigningKey(secretOverride);
+  const signingInput = `${OAUTH_ENVELOPE_DOMAIN_PREFIX}${expectedKind}:${encodedBody}`;
+  const expectedSigBytes = createHmac('sha256', key).update(signingInput, 'utf8').digest();
+  const providedSigBytes = Buffer.from(encodedSig, 'base64url');
+
+  if (
+    providedSigBytes.length !== expectedSigBytes.length ||
+    providedSigBytes.toString('base64url') !== encodedSig ||
+    !timingSafeEqual(providedSigBytes, expectedSigBytes)
+  ) {
+    return { ok: false, reason: 'invalid_signature' };
+  }
+
+  let parsedEnvelope: unknown;
+  try {
+    const decoded = Buffer.from(encodedBody, 'base64url').toString('utf8');
+    parsedEnvelope = JSON.parse(decoded);
+  } catch {
+    return { ok: false, reason: 'invalid_payload' };
+  }
+
+  if (!isPlainRecord(parsedEnvelope)) {
+    return { ok: false, reason: 'invalid_payload' };
+  }
+
+  const envelopeKind = parsedEnvelope['kind'];
+  if (envelopeKind !== expectedKind) {
+    return { ok: false, reason: 'kind_mismatch' };
+  }
+
+  const innerPayload = parsedEnvelope['payload'];
+  if (!isPlainRecord(innerPayload)) {
+    return { ok: false, reason: 'invalid_payload' };
+  }
+
+  const rawIssuedAt = innerPayload['issuedAtSec'];
+  if (rawIssuedAt !== undefined && !isNonNegativeSafeInteger(rawIssuedAt)) {
+    return { ok: false, reason: 'invalid_payload' };
+  }
+
+  const rawExpiresAt = innerPayload['expiresAtSec'];
+  if (rawExpiresAt !== undefined) {
+    if (!isNonNegativeSafeInteger(rawExpiresAt)) {
+      return { ok: false, reason: 'invalid_payload' };
+    }
+    if (typeof rawIssuedAt === 'number' && rawExpiresAt <= rawIssuedAt) {
+      return { ok: false, reason: 'invalid_payload' };
+    }
+    if (!(rawExpiresAt > nowSec)) {
+      return { ok: false, reason: 'token_expired' };
+    }
+  }
+
+  return {
+    ok: true,
+    kind: expectedKind,
+    payload: innerPayload as T,
+  };
+}
+
+export function verifyPkceS256(codeVerifier: string, expectedChallenge: string): boolean {
+  if (typeof codeVerifier !== 'string' || typeof expectedChallenge !== 'string') {
+    return false;
+  }
+  if (!PKCE_VERIFIER_RFC7636_REGEX.test(codeVerifier)) {
+    return false;
+  }
+  if (!PKCE_S256_CHALLENGE_REGEX.test(expectedChallenge)) {
+    return false;
+  }
+  const computedChallenge = createHash('sha256')
+    .update(codeVerifier, 'ascii')
+    .digest('base64url');
+  const computedBytes = Buffer.from(computedChallenge, 'ascii');
+  const expectedBytes = Buffer.from(expectedChallenge, 'ascii');
+  if (computedBytes.length !== expectedBytes.length) {
+    return false;
+  }
+  return timingSafeEqual(computedBytes, expectedBytes);
+}
+
+export function isAllowedOAuthRedirectUri(rawUri: string, serviceOrigin: string): boolean {
+  if (
+    typeof rawUri !== 'string' ||
+    rawUri.length === 0 ||
+    rawUri.length > MAX_OAUTH_REDIRECT_URI_LENGTH ||
+    rawUri.trim() !== rawUri
+  ) {
+    return false;
+  }
+  if (rawUri.includes('#') || rawUri.includes('\\') || /[\u0000-\u001F\u007F]/.test(rawUri)) {
+    return false;
+  }
+
+  const schemeSepIdx = rawUri.indexOf('://');
+  if (schemeSepIdx <= 0) {
+    return false;
+  }
+  const rawAuthority = rawUri.slice(schemeSepIdx + 3).split(/[/?]/, 1)[0] ?? '';
+  if (rawAuthority.includes('@')) {
+    return false;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUri);
+  } catch {
+    return false;
+  }
+
+  if (parsed.username !== '' || parsed.password !== '' || parsed.hash !== '') {
+    return false;
+  }
+
+  if (STATIC_ALLOWED_OAUTH_REDIRECT_URIS.has(rawUri) && parsed.href === rawUri) {
+    return true;
+  }
+
+  if (parsed.protocol === 'http:') {
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'localhost' && host !== '127.0.0.1') {
+      return false;
+    }
+    if (!/^\d{4,5}$/.test(parsed.port)) {
+      return false;
+    }
+    const portNum = Number.parseInt(parsed.port, 10);
+    if (!Number.isSafeInteger(portNum) || portNum < 1024 || portNum > 65535) {
+      return false;
+    }
+    if (
+      !ALLOWED_LOOPBACK_OAUTH_PATHS.has(parsed.pathname) ||
+      parsed.search !== '' ||
+      rawUri.includes('..')
+    ) {
+      return false;
+    }
+    return parsed.href === rawUri;
+  }
+
+  if (parsed.protocol === 'https:') {
+    if (typeof serviceOrigin !== 'string' || serviceOrigin.trim().length === 0) {
+      return false;
+    }
+    let parsedOrigin: URL;
+    try {
+      parsedOrigin = new URL(serviceOrigin.trim());
+    } catch {
+      return false;
+    }
+    if (parsedOrigin.protocol !== 'https:') {
+      return false;
+    }
+    if (parsed.origin !== parsedOrigin.origin) {
+      return false;
+    }
+    if (rawUri.includes('..') || !parsed.pathname.startsWith('/')) {
+      return false;
+    }
+    return true;
+  }
+
+  return false;
 }

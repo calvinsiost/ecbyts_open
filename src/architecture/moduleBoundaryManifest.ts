@@ -254,6 +254,12 @@ export const MODULE_BOUNDARY_MANIFEST: Readonly<Record<string, ModuleBoundaryEnt
       false,
       'Calculadoras e triadores gratuitos sem login em SSR (CONAMA 420 / CETESB DD 125 e Inventário GEE ABNT NBR ISO 14064-1) em server/app.ts (v0.0.76 / AT-208).',
     ),
+    'friendInviteShareEngine.ts': entry(
+      'core_shared',
+      'client_wired',
+      false,
+      'Motor puro SSOT de convite "Convide um amigo" sem PII, zero envio automático (DEC-31), copy honesta DEC-58/DEC-59 e URL canônica do Grupo WhatsApp oficial (InviteFriendModal.tsx, EcbytsWebMessengerShell.tsx, landingPageEngine.ts, commercialAndLegalPagesEngine.ts).',
+    ),
     'gacWorkflowEngine.ts': entry(
       'core_shared',
       'client_wired',

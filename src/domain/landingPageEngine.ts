@@ -30,6 +30,7 @@ import {
   buildEcbytsFaviconDataUri,
   renderEcbytsDropletSvg,
 } from './brandIdentity.ts';
+import { ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL } from './friendInviteShareEngine.ts';
 
 const ECBYTS_BUILD_HASH = 'b55b31d';
 const ECBYTS_RELEASE_CLASS = 'R0';
@@ -250,11 +251,11 @@ export interface LandingPageModel {
     readonly eyebrow: string;
     readonly headline: string;
     readonly subheadline: string;
-    readonly primaryCta: { readonly label: string; readonly href: '/ferramentas/conama-420-cetesb' };
-    readonly secondaryCta: { readonly label: string; readonly href: '/app' };
+    readonly primaryCta: { readonly label: string; readonly href: '/app' };
+    readonly secondaryCta: { readonly label: string; readonly href: '/ferramentas/conama-420-cetesb' };
     readonly registerCta: { readonly label: string; readonly href: '/app?auth=register' };
     readonly secondaryCtas: readonly [
-      { readonly label: string; readonly href: '/app' },
+      { readonly label: string; readonly href: '/ferramentas/conama-420-cetesb' },
       { readonly label: string; readonly href: '/app?auth=register' },
     ];
     readonly quickFacts: readonly { readonly value: string; readonly label: string }[];
@@ -282,64 +283,65 @@ export interface RenderLandingPageOptions {
 export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.freeze([
   Object.freeze({
     id: 'engineer_consultant',
-    badge: 'Trilha 1 · Engenharia & GAC',
+    badge: 'Trilha 1 · Engenharia & Consultorias',
     title: 'Engenheiros & Consultorias Ambientais',
     summary:
-      'Transforme laudos de poços, plantas e campanhas em um Gêmeo Digital 3D/4D auditável sob CONAMA 420 e CETESB DD 125 — com memória de cálculo pronta para revisão técnica.',
+      'Conduza projetos 3D/4D auditáveis em múltiplas áreas no mesmo Hub sob CONAMA 420, CETESB DD 125, US EPA/UE e ISO 14064-1 — com equipe e memória de cálculo pronta para revisão técnica.',
     highlights: Object.freeze([
       '29 solvers físicos 4D determinísticos (hidrogeologia, plumas BTEX/DNAPL, ar, ruído e krigagem 3D)',
       'Detecção automática de zonas de sombra lógica antes de protocolar relatórios ambientais',
       'Exportação em contêiner criptográfico .ecbt v2 com duplo digest SHA-256 + SHA3-256',
     ]),
-    ctaLabel: 'Abrir Estúdio GAC 3D',
+    ctaLabel: 'Abrir o Hub 3D',
     ctaHref: '/app?case=posto-btex-dnapl',
     localized: Object.freeze({
       pt: Object.freeze({
-        badge: 'Trilha 1 · Engenharia & GAC',
+        badge: 'Trilha 1 · Engenharia & Consultorias',
         title: 'Engenheiros & Consultorias Ambientais',
         summary:
-          'Transforme laudos de poços, plantas e campanhas em um Gêmeo Digital 3D/4D auditável sob CONAMA 420 e CETESB DD 125 — com memória de cálculo pronta para revisão técnica.',
+          'Conduza projetos 3D/4D auditáveis em múltiplas áreas no mesmo Hub sob CONAMA 420, CETESB DD 125, US EPA/UE e ISO 14064-1 — com equipe e memória de cálculo pronta para revisão técnica.',
         highlights: Object.freeze([
           '29 solvers físicos 4D determinísticos (hidrogeologia, plumas BTEX/DNAPL, ar, ruído e krigagem 3D)',
           'Detecção automática de zonas de sombra lógica antes de protocolar relatórios ambientais',
           'Exportação em contêiner criptográfico .ecbt v2 com duplo digest SHA-256 + SHA3-256',
         ]),
-        ctaLabel: 'Abrir Estúdio GAC 3D',
+        ctaLabel: 'Abrir o Hub 3D',
       }),
       en: Object.freeze({
-        badge: 'Track 1 · Contaminated Sites & Remediation',
+        badge: 'Track 1 · Engineering & Consultancies',
         title: 'Environmental Engineers & Consultancies',
         summary:
-          'Turn borehole lab reports, site layouts, and monitoring campaigns into an auditable 3D/4D Digital Twin aligned with US EPA (MCLs/RSLs, CERCLA/RCRA, ASTM E1527-21) and EU Directives (2020/2184, WFD, IED 2.0, RIVM, BBodSchV 2023).',
+          'Run auditable multi-domain 3D/4D projects inside one Hub under US EPA (MCLs/RSLs, ASTM E1527-21), EU Directives (2020/2184, RIVM, BBodSchV 2023), CONAMA 420, and ISO 14064-1.',
         highlights: Object.freeze([
           '29 deterministic 4D physical solvers (hydrogeology, BTEX/DNAPL plumes, air, noise, 3D kriging)',
           'Automatic logical shadow zone auditing prior to environmental dossier submission',
           'Cryptographic .ecbt v2 custody export with dual SHA-256 and SHA3-256 digests',
         ]),
-        ctaLabel: 'Open 3D Site Studio',
+        ctaLabel: 'Open 3D Hub',
       }),
       es: Object.freeze({
-        badge: 'Ruta 1 · Ingeniería y Sitios Contaminados',
+        badge: 'Ruta 1 · Ingeniería y Consultoras',
         title: 'Ingenieros y Consultoras Ambientales',
         summary:
-          'Convierte informes de pozos, planos y campañas en un Gemelo Digital 3D/4D auditable bajo Directiva (UE) 2020/2184, RIVM, BBodSchV y US EPA, con memoria de cálculo reproducible.',
+          'Dirige proyectos 3D/4D auditables en múltiples áreas dentro del mismo Hub bajo UE 2020/2184, RIVM, BBodSchV, US EPA, CONAMA 420 e ISO 14064-1, con memoria de cálculo reproducible.',
         highlights: Object.freeze([
           '29 solvers físicos 4D deterministas (hidrogeología, plumas BTEX/DNAPL, aire, ruido y kriging 3D)',
           'Detección automática de zonas de sombra lógica antes de emitir informes ambientales',
           'Exportación en contenedor criptográfico .ecbt v2 con doble digest SHA-256 + SHA3-256',
         ]),
-        ctaLabel: 'Abrir Estudio 3D',
+        ctaLabel: 'Abrir el Hub 3D',
       }),
       ar: Object.freeze({
-        badge: 'المسار 1 · الهندسة وGAC',
+        badge: 'المسار 1 · الهندسة والاستشارات',
         title: 'المهندسون والمكاتب البيئية',
-        summary: 'حوّل تقارير الآبار والمخططات إلى توأم رقمي 3D وفق CONAMA 420 وCETESB DD 125.',
+        summary:
+          'أدِر مشاريع 3D/4D قابلة للتدقيق في المركز نفسه وفق CONAMA 420 وCETESB وUS EPA/UE وISO 14064-1.',
         highlights: Object.freeze([
           '29 محركاً فيزيائياً للآبار وسحب BTEX/DNAPL والهواء والضوضاء',
           'رصد تلقائي لمناطق الظل المنطقي قبل تقديم التقارير',
           'تصدير .ecbt v2 ببصمة SHA-256 وSHA3-256',
         ]),
-        ctaLabel: 'افتح استوديو GAC 3D',
+        ctaLabel: 'افتح المركز 3D',
       }),
     }),
   }),
@@ -411,10 +413,10 @@ export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.fre
     badge: 'Trilha 3 · Devs & Agentes de IA',
     title: 'Desenvolvedores & Agentes de IA',
     summary:
-      'Integre cálculos ambientais determinísticos ao seu fluxo com 22 ferramentas MCP (JSON-RPC 2.0), WebMCP, contratos DOM declarativos e núcleo aberto AGPL-3.0-only.',
+      'Integre cálculos ambientais determinísticos ao seu fluxo com 33 ferramentas MCP via OAuth 2.1 (POST /mcp), IA local, WebMCP e núcleo aberto AGPL-3.0-only.',
     highlights: Object.freeze([
-      '22 ferramentas MCP com controle de escopo (read_only, simulate_pure, mutate_twin, custody_sign)',
-      'Descoberta nativa para agentes via WebMCP, /llms.txt e /.well-known/agent-card.json',
+      '33 ferramentas MCP via OAuth 2.1 (POST /mcp) com escopos (read_only, simulate_pure, mutate_twin, custody_sign)',
+      'IA local grátis no navegador/PC, WebMCP, /llms.txt e /.well-known/agent-card.json',
       'Verificação formal L1/L2 (BigInt racional exato + exportação SMT-LIB 2.6 + Kernel Real Lean 4.36.0) e RFC 8785 JCS',
     ]),
     ctaLabel: 'Explorar API, MCP & WebMCP',
@@ -424,10 +426,10 @@ export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.fre
         badge: 'Trilha 3 · Devs & Agentes de IA',
         title: 'Desenvolvedores & Agentes de IA',
         summary:
-          'Integre cálculos ambientais determinísticos ao seu fluxo com 22 ferramentas MCP (JSON-RPC 2.0), WebMCP, contratos DOM declarativos e núcleo aberto AGPL-3.0-only.',
+          'Integre cálculos ambientais determinísticos ao seu fluxo com 33 ferramentas MCP via OAuth 2.1 (POST /mcp), IA local, WebMCP e núcleo aberto AGPL-3.0-only.',
         highlights: Object.freeze([
-          '22 ferramentas MCP com controle de escopo (read_only, simulate_pure, mutate_twin, custody_sign)',
-          'Descoberta nativa para agentes via WebMCP, /llms.txt e /.well-known/agent-card.json',
+          '33 ferramentas MCP via OAuth 2.1 (POST /mcp) com escopos (read_only, simulate_pure, mutate_twin, custody_sign)',
+          'IA local grátis no navegador/PC, WebMCP, /llms.txt e /.well-known/agent-card.json',
           'Verificação formal L1/L2 (BigInt racional exato + exportação SMT-LIB 2.6 + Kernel Real Lean 4.36.0) e RFC 8785 JCS',
         ]),
         ctaLabel: 'Explorar API, MCP & WebMCP',
@@ -436,10 +438,10 @@ export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.fre
         badge: 'Track 3 · Developers & AI Agents',
         title: 'Developers & Autonomous AI Agents',
         summary:
-          'Plug deterministic environmental physics into your stack via 22 MCP tools (JSON-RPC 2.0), WebMCP, declarative DOM contracts, and an AGPL-3.0-only core.',
+          'Plug deterministic environmental physics into your stack via 33 MCP tools over OAuth 2.1 (POST /mcp), local AI, WebMCP, and an AGPL-3.0-only open core.',
         highlights: Object.freeze([
-          '22 scoped MCP tools (read_only, simulate_pure, mutate_twin, custody_sign) over Streamable HTTP',
-          'Native agent discovery through WebMCP, /llms.txt, and /.well-known/agent-card.json',
+          '33 scoped MCP tools over OAuth 2.1 (POST /mcp) with read_only, simulate_pure, mutate_twin, and custody_sign scopes',
+          'Free local AI in browser/PC, WebMCP, /llms.txt, and /.well-known/agent-card.json',
           'Formal verification L1/L2 (exact BigInt rationals + SMT-LIB 2.6 export + real Lean 4.36.0 kernel) and RFC 8785 JCS',
         ]),
         ctaLabel: 'Explore API, MCP & WebMCP',
@@ -448,10 +450,10 @@ export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.fre
         badge: 'Ruta 3 · Devs y Agentes de IA',
         title: 'Desarrolladores y Agentes de IA',
         summary:
-          'Conecta cálculos ambientales deterministas mediante 22 herramientas MCP (JSON-RPC 2.0), WebMCP, contratos DOM declarativos y núcleo abierto AGPL-3.0-only.',
+          'Conecta cálculos ambientales deterministas mediante 33 herramientas MCP vía OAuth 2.1 (POST /mcp), IA local, WebMCP y núcleo abierto AGPL-3.0-only.',
         highlights: Object.freeze([
-          '22 herramientas MCP con alcances explícitos (read_only, simulate_pure, mutate_twin, custody_sign)',
-          'Descubrimiento nativo para agentes vía WebMCP, /llms.txt y /.well-known/agent-card.json',
+          '33 herramientas MCP vía OAuth 2.1 (POST /mcp) con alcances (read_only, simulate_pure, mutate_twin, custody_sign)',
+          'IA local gratis en navegador/PC, WebMCP, /llms.txt y /.well-known/agent-card.json',
           'Verificación formal L1/L2 (BigInt racional exacto + exportación SMT-LIB 2.6 + Kernel Real Lean 4.36.0) y RFC 8785 JCS',
         ]),
         ctaLabel: 'Explorar API, MCP y WebMCP',
@@ -459,10 +461,11 @@ export const LANDING_PERSONA_TRACKS: readonly LandingPersonaTrack[] = Object.fre
       ar: Object.freeze({
         badge: 'المسار 3 · المطورون والوكلاء',
         title: 'المطورون ووكلاء الذكاء الاصطناعي',
-        summary: 'ادمج الحسابات الحتمية عبر 22 أداة MCP وWebMCP بنواة مفتوحة AGPL-3.0-only.',
+        summary:
+          'ادمج الحسابات الحتمية عبر 33 أداة MCP مع OAuth 2.1 (POST /mcp) والذكاء الاصطناعي المحلي وWebMCP بنواة مفتوحة AGPL-3.0-only.',
         highlights: Object.freeze([
-          '22 أداة MCP بصلاحيات مضبوطة (read_only، simulate_pure، custody_sign)',
-          'اكتشاف عبر WebMCP و/llms.txt وagent-card.json',
+          '33 أداة MCP عبر OAuth 2.1 (POST /mcp) بصلاحيات مضبوطة (read_only، simulate_pure، custody_sign)',
+          'ذكاء اصطناعي محلي مجاني وWebMCP و/llms.txt وagent-card.json',
           'تحقق صوري L1/L2 (حساب كسري BigInt وتصدير SMT-LIB 2.6 ونواة Lean 4.36.0 حقيقية) وRFC 8785 JCS',
         ]),
         ctaLabel: 'استكشف API وMCP',
@@ -487,6 +490,7 @@ export const LANDING_PRICING_TIERS: readonly LandingPricingTier[] = Object.freez
     features: Object.freeze([
       'Estúdio 3D/4D completo com os 6 casos demonstrativos interativos',
       'Cálculo determinístico de ECBT Score, EIS 3CTA+T e CONAMA 420 / CETESB DD 125',
+      'IA local gratuita no navegador/PC e conector MCP OAuth 2.1 (33 ferramentas)',
       'Verificador público de selos ISO 14021 (1ª parte) e núcleo aberto AGPL-3.0-only',
     ]),
     ctaLabel: 'Começar grátis agora',
@@ -504,6 +508,7 @@ export const LANDING_PRICING_TIERS: readonly LandingPricingTier[] = Object.freez
         features: Object.freeze([
           'Estúdio 3D/4D completo com os 6 casos demonstrativos interativos',
           'Cálculo determinístico de ECBT Score, EIS 3CTA+T e CONAMA 420 / CETESB DD 125',
+          'IA local gratuita no navegador/PC e conector MCP OAuth 2.1 (33 ferramentas)',
           'Verificador público de selos ISO 14021 (1ª parte) e núcleo aberto AGPL-3.0-only',
         ]),
         ctaLabel: 'Começar grátis agora',
@@ -520,6 +525,7 @@ export const LANDING_PRICING_TIERS: readonly LandingPricingTier[] = Object.freez
         features: Object.freeze([
           'Full 3D/4D Studio with interactive US EPA & EU reference cases',
           'Deterministic US EPA (MCLs/RSLs), EU (DWD/RIVM/BBodSchV), and ISO 14021 checks',
+          'Free local AI in browser/PC and OAuth 2.1 MCP connector (33 tools)',
           'Public ISO 14021 first-party stamp verifier and AGPL-3.0-only open core',
         ]),
         ctaLabel: 'Start free now',
@@ -536,6 +542,7 @@ export const LANDING_PRICING_TIERS: readonly LandingPricingTier[] = Object.freez
         features: Object.freeze([
           'Estudio 3D/4D completo con casos de referencia UE y US EPA',
           'Cálculo determinista bajo Directiva UE 2020/2184, IED 2.0, RIVM, BBodSchV y US EPA',
+          'IA local gratuita en navegador/PC y conector MCP OAuth 2.1 (33 herramientas)',
           'Verificador público ISO 14021 (1.ª parte) y núcleo abierto AGPL-3.0-only',
         ]),
         ctaLabel: 'Comenzar gratis ahora',
@@ -552,6 +559,7 @@ export const LANDING_PRICING_TIERS: readonly LandingPricingTier[] = Object.freez
         features: Object.freeze([
           'استوديو ثلاثي ورباعي الأبعاد كامل مع 6 حالات عرض تفاعلية',
           'حساب حتمي لمؤشر ECBT Score وEIS 3CTA+T ومعايير CONAMA 420 وCETESB DD 125',
+          'ذكاء اصطناعي محلي مجاني في المتصفح/الحاسوب وموصل MCP OAuth 2.1 (33 أداة)',
           'مدقق عام للإعلان الذاتي ISO 14021 (الطرف الأول) ونواة مفتوحة AGPL-3.0-only',
         ]),
         ctaLabel: 'ابدأ مجاناً الآن',
@@ -881,29 +889,29 @@ export const LANDING_PROOF_METRICS: readonly LandingProofMetric[] = Object.freez
   Object.freeze({
     id: 'mcp_tools_22',
     category: 'agent_interoperability',
-    value: '22 MCP tools',
-    label: 'Servidor MCP JSON-RPC 2.0',
-    detail: 'Ferramentas determinísticas prontas para agentes de IA com governança de escopos.',
+    value: '33 MCP tools',
+    label: 'Conector MCP OAuth 2.1',
+    detail: '33 ferramentas determinísticas via /mcp para Claude e ChatGPT com controle de escopo.',
     localized: Object.freeze({
       pt: Object.freeze({
-        value: '22 MCP tools',
-        label: 'Servidor MCP JSON-RPC 2.0',
-        detail: 'Ferramentas determinísticas prontas para agentes de IA com governança de escopos.',
+        value: '33 MCP tools',
+        label: 'Conector MCP OAuth 2.1',
+        detail: '33 ferramentas determinísticas via /mcp para Claude e ChatGPT com controle de escopo.',
       }),
       en: Object.freeze({
-        value: '22 MCP tools',
-        label: 'JSON-RPC 2.0 MCP Server',
-        detail: 'Deterministic tools for AI agents with explicit privilege scopes and idempotency.',
+        value: '33 MCP tools',
+        label: 'OAuth 2.1 MCP Connector',
+        detail: '33 deterministic tools via /mcp for Claude and ChatGPT with explicit privilege scopes.',
       }),
       es: Object.freeze({
-        value: '22 MCP tools',
-        label: 'Servidor MCP JSON-RPC 2.0',
-        detail: 'Herramientas deterministas para agentes de IA con gobernanza explícita de alcances.',
+        value: '33 MCP tools',
+        label: 'Conector MCP OAuth 2.1',
+        detail: '33 herramientas deterministas vía /mcp para Claude y ChatGPT con control de alcances.',
       }),
       ar: Object.freeze({
-        value: '22 MCP tools',
-        label: 'خادم MCP عبر JSON-RPC 2.0',
-        detail: 'أدوات حتمية جاهزة لوكلاء الذكاء الاصطناعي مع ضبط دقيق لنطاق الصلاحيات.',
+        value: '33 MCP tools',
+        label: 'موصل MCP عبر OAuth 2.1',
+        detail: '33 أداة حتمية عبر /mcp لـ Claude وChatGPT مع ضبط دقيق لنطاق الصلاحيات.',
       }),
     }),
   }),
@@ -911,28 +919,28 @@ export const LANDING_PROOF_METRICS: readonly LandingProofMetric[] = Object.freez
     id: 'webmcp',
     category: 'agent_interoperability',
     value: 'WebMCP',
-    label: 'Integração Web & Descoberta A2A',
-    detail: 'Contratos declarativos de interface, /llms.txt e /.well-known/agent-card.json para automação.',
+    label: 'IA Local, WebMCP & Descoberta A2A',
+    detail: 'IA local grátis no navegador/PC, WebMCP e descoberta em /llms.txt e /.well-known/agent-card.json.',
     localized: Object.freeze({
       pt: Object.freeze({
         value: 'WebMCP',
-        label: 'Integração Web & Descoberta A2A',
-        detail: 'Contratos declarativos de interface, /llms.txt e /.well-known/agent-card.json para automação.',
+        label: 'IA Local, WebMCP & Descoberta A2A',
+        detail: 'IA local grátis no navegador/PC, WebMCP e descoberta em /llms.txt e /.well-known/agent-card.json.',
       }),
       en: Object.freeze({
         value: 'WebMCP',
-        label: 'Web Contracts & A2A Discovery',
-        detail: 'Declarative interface contracts, /llms.txt, and /.well-known/agent-card.json for AI agents.',
+        label: 'Local AI, WebMCP & A2A Discovery',
+        detail: 'Free local AI in browser/PC, WebMCP contracts, /llms.txt, and /.well-known/agent-card.json.',
       }),
       es: Object.freeze({
         value: 'WebMCP',
-        label: 'Contratos Web y Descubrimiento A2A',
-        detail: 'Contratos declarativos de interfaz, /llms.txt y /.well-known/agent-card.json para agentes.',
+        label: 'IA Local, WebMCP y Descubrimiento A2A',
+        detail: 'IA local gratis en navegador/PC, contratos WebMCP, /llms.txt y /.well-known/agent-card.json.',
       }),
       ar: Object.freeze({
         value: 'WebMCP',
-        label: 'عقود الويب واكتشاف A2A',
-        detail: 'عقود واجهة تصريحية وملفا /llms.txt و/.well-known/agent-card.json للوكلاء.',
+        label: 'IA محلي وWebMCP واكتشاف A2A',
+        detail: 'ذكاء اصطناعي محلي مجاني في المتصفح/الحاسوب وعقود WebMCP و/llms.txt و/.well-known/agent-card.json.',
       }),
     }),
   }),
@@ -1204,6 +1212,7 @@ interface LandingCopyBundle {
   readonly freeToolsBarText: string;
   readonly freeToolsConamaLabel: string;
   readonly freeToolsGeeLabel: string;
+  readonly freeToolsLeanLabel: string;
   readonly leanKicker: string;
   readonly leanTitle: string;
   readonly leanLead: string;
@@ -1274,48 +1283,49 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     navPricing: 'Preços',
     navDocs: 'Docs',
     navCta: 'Criar Conta Grátis',
-    seoTitle: 'Ecbyts — Software Ambiental 3D, CONAMA 420 e Relatórios',
+    seoTitle: 'Ecbyts — Hub Ambiental 3D: Projetos, Normas, Equipe e IA',
     seoDescription:
-      'Importe sua planilha de poços ou emissões, veja a pluma 3D e os limites CONAMA 420 / CETESB DD 125 na hora e gere relatório técnico pronto para o RT.',
-    heroEyebrow: 'Software Ambiental 3D no Navegador · Grátis para Começar · Dados 100% Sigilosos',
+      'Hub Ambiental 3D no navegador: suba planilhas, confira CONAMA 420, CETESB, US EPA/UE e GEE ISO 14064-1, simule em 3D com equipe e IA e gere relatórios.',
+    heroEyebrow: 'Hub Ambiental 3D no Navegador · Grátis para Começar · Dados 100% Privados',
     heroHeadline:
-      'Software Ambiental 3D: Plumas CONAMA 420, Monitoramento e Relatórios em Minutos',
+      'Hub Ambiental 3D: Projetos, Normas, Equipe e IA em um Só Lugar',
     heroSubheadline:
-      'Importe sua planilha de poços ou emissões, veja a pluma 3D e os limites CONAMA 420 / CETESB DD 125 na hora e gere relatório técnico pronto para revisão do RT.',
-    heroPrimaryCta: 'Testar Conferidor CONAMA 420 Grátis',
-    heroSecondaryAppCta: 'Abrir Mapa 3D Grátis',
+      'Suba planilhas ou plantas, visualize em 3D, confira normas ambientais na hora, simule cenários com física real e trabalhe com sua equipe e IA — direto no navegador, pronto para revisão técnica.',
+    heroPrimaryCta: 'Abrir o Hub 3D Grátis',
+    heroSecondaryAppCta: 'Usar Ferramentas Grátis',
     heroRegisterCta: 'Criar Conta Grátis',
     heroVisualAlt:
       'Render 3D real no Ecbyts mostrando terreno hidrogeológico em corte, poços de monitoramento PM-01 a PM-06, superfície freática, pluma 3D de BTEX/Benzeno em µg/L, escala CONAMA 420 / CETESB DD 125 e painel lateral de resultados',
     heroVisualCaption: 'Pluma 3D BTEX/Benzeno · Poços PM-01..PM-06 · Enquadramento CONAMA 420 / CETESB DD 125 ao vivo',
-    quickFactStep1Value: 'Planilha → Pluma 3D',
-    quickFactStep1Label: 'Suba CSV/Excel de laudos e veja poços, nível d’água e pluma em segundos',
-    quickFactStep2Value: 'CONAMA 420 & GEE',
-    quickFactStep2Label: 'Conferência automática de VP/VI, CETESB DD 125 e inventário ISO 14064-1',
-    quickFactStep3Value: 'ECBT Score + Física Real',
-    quickFactStep3Label: 'Compare cenários "E Se?" com 29 motores físicos e balanço financeiro em R$',
-    quickFactStep4Value: 'Sigilo 100% + Selo QR',
-    quickFactStep4Label: 'Seus projetos ficam privados e o Selo ISO 14021 valida integridade via QR',
+    quickFactStep1Value: 'Projetos em 3D',
+    quickFactStep1Label: 'Suba planilhas ou plantas e veja solo, água, ar, ruído e plumas no navegador',
+    quickFactStep2Value: 'Normas & Provas',
+    quickFactStep2Label: 'Conferência automática CONAMA 420, CETESB, US EPA/UE, GEE ISO 14064-1 e prova formal',
+    quickFactStep3Value: 'Simulação & Equipe',
+    quickFactStep3Label: '29 motores físicos, cenários "E Se?", revisão de RT/Auditor e Selo QR verificável',
+    quickFactStep4Value: 'Hub Aberto & IA',
+    quickFactStep4Label: 'IA local grátis, conector para Claude e ChatGPT (MCP), plugins e dados 100% privados',
     stepsKicker: 'Como Funciona na Prática',
-    stepsTitle: 'Como funciona em 3 passos — da planilha ao relatório técnico',
+    stepsTitle: 'Como funciona em 3 passos — dos seus dados à decisão em equipe',
     stepsLead:
-      'Sem instalação pesada e sem digitar tudo de novo: transforme laudos laboratoriais e dados de campo em decisões claras para a equipe, diretoria e revisão do Responsável Técnico.',
-    step1Title: '1. Suba sua planilha Excel/CSV (ou cole os dados do laudo)',
+      'Sem instalação pesada e sem retrabalho: traga planilhas, plantas ou laudos e conduza simulações 3D, conferência de normas e revisões técnicas no mesmo Hub.',
+    step1Title: '1. Traga seus dados (planilha, laudo ou planta 3D)',
     step1Body:
-      'Importe poços de monitoramento, concentrações analíticas (preservando leituras <LQ) ou consumos de combustíveis e energia elétrica em segundos.',
-    step2Title: '2. Confira limites CONAMA 420 / CETESB DD 125 e veja a pluma 3D',
+      'Importe poços, leituras laboratoriais (preservando <LQ), dados de emissões, plantas ou modelos 3D direto no navegador em segundos.',
+    step2Title: '2. Confira normas, simule em 3D e teste cenários com IA',
     step2Body:
-      'O motor aponta excedências de VP/VI na hora, gera a pluma 3D com Krigagem e Zona de Sombra Lógica e mostra o saldo financeiro ECBT Score de cada alternativa.',
-    step3Title: '3. Exporte relatório técnico pronto para protocolo e revisão do RT',
+      'Aplique CONAMA 420, CETESB, US EPA/UE ou GEE ISO 14064-1 na hora, rode 29 motores físicos com Zona de Sombra Lógica e compare cenários financeiros com IA local.',
+    step3Title: '3. Revise com sua equipe e emita o relatório com Selo QR',
     step3Body:
-      'Baixe a memória de cálculo completa, o arquivo aberto .ecbt v2 e emita o Selo QR ISO 14021 (1ª parte) verificável publicamente sem login.',
+      'Convide Modelador, RT, RL e Auditor (grátis para convidados), baixe a memória de cálculo (.ecbt v2) e publique o Selo QR ISO 14021 verificável sem login.',
     freeToolsBarText: 'Prefere testar sem criar conta? Use agora nossas ferramentas gratuitas no navegador:',
     freeToolsConamaLabel: 'Conferidor CONAMA 420 / CETESB DD 125 →',
     freeToolsGeeLabel: 'Calculadora de Inventário GEE ISO 14064-1 →',
+    freeToolsLeanLabel: 'Verificador Formal Lean 4 →',
     leanKicker: 'Transparência Matemática e Auditoria Técnica',
-    leanTitle: 'Auditoria formal opcional: contêiner .ecbt v2, Modelo MULTD e verificação real Lean 4.36.0',
+    leanTitle: 'Prova matemática opcional: confira se física, norma e orçamento fecham',
     leanLead:
-      'Para auditorias exigentes, órgãos ambientais e desafios técnicos, cada arquivo .ecbt gera verificação algébrica L1 e especificação formal verificada no kernel real Lean 4.36.0 (sem lacunas) — comprovando que física, limites legais e orçamento fecham sem contradição.',
+      'Para auditorias exigentes, órgãos ambientais e desafios técnicos, cada arquivo .ecbt v2 passa por checagem algébrica e verificação real em Lean 4.36.0 — provando sem lacunas que física, limites legais e orçamento não se contradizem.',
     leanReason1Title: '1. Segurança para quem aprova e assina',
     leanReason1Body:
       'Diretor, Responsável Técnico e Órgão Público conferem que nenhum passivo ficou fora do mapa.',
@@ -1327,18 +1337,18 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Modelos e plugins .ecbt em /marketplace e desafios em /prize passam por conferência matemática antes da decisão humana do RT.',
     leanReaderHeading: 'Resumo executivo para o gestor e o RT',
     leanReaderItems: Object.freeze([
-      'Visão única sem planilhas soltas: mapa 3D, histórico de poços, limites CONAMA/CETESB, balanço de custos e assinatura do RT.',
-      'Conservação de massa provada: o soluto transferido fecha exatamente no balanço (verid_dryrun_mass_conserved em formal/EcbytsTwinConservation.lean).',
-      'Segurança geométrica e pior caso: fechamento 1-Lipschitz e dualidade minimax provados sem lacunas (sdf_union_preserves_1_lipschitz e minimax_weak_duality).',
-      'Teste ao vivo na página: edite, tente quebrar a conta e reexecute no kernel real Lean 4.36.0 com #print axioms.',
+      'Visão única sem planilhas soltas: mapa 3D, histórico de medições, limites normativos, balanço financeiro e revisão do RT.',
+      'Conservação de massa verificada: o balanço de contaminantes entre compartimentos fecha exatamente sem perdas ocultas.',
+      'Limites geométricos e de pior caso provados: fronteiras 3D e cenários críticos verificados matematicamente sem lacunas.',
+      'Teste ao vivo na página: edite parâmetros, tente quebrar uma conta e valide na hora no verificador real Lean 4.36.0.',
     ]),
     leanReaderCta: 'Executar verificador real Lean 4 agora',
-    leanCodeHeading: 'Kernel Real Lean 4.36.0 atestado · formal/EcbytsTwinConservation.lean (0 lacunas)',
+    leanCodeHeading: 'Kernel Real Lean 4.36.0 atestado · Modelo MULTD · formal/EcbytsTwinConservation.lean (0 lacunas)',
     leanDisclosureSummary: 'Ver prova formal Lean 4.36.0 real e testar no verificador (auditores e P&D)',
     standardsKicker: 'Base Normativa & Interoperabilidade',
     standardsTitle: 'Normas ambientais brasileiras e internacionais integradas no cálculo',
     standardsLead:
-      'Sem caixas-pretas nem promessas vagas: cada cálculo cita a norma aplicável (CONAMA 420, CETESB DD 125, ABNT NBR ISO 14064-1, ISO 14040 e ISO 14021) e preserva a memória de cálculo.',
+      'Sem caixas-pretas nem promessas vagas: cada cálculo cita a norma aplicável (CONAMA 420, CETESB DD 125, US EPA, Diretiva UE 2020/2184, ABNT NBR ISO 14064-1, ISO 14040 e ISO 14021) e preserva a memória de cálculo.',
     personasKicker: 'Feito para a Sua Rotina',
     personasTitle: '3 portas de entrada: consultorias ambientais, indústrias ESG e equipes de tecnologia',
     personasLead:
@@ -1346,8 +1356,8 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     showcaseKicker: 'Vitrines 3D Prontas em 1 Clique',
     showcaseTitle: '6 exemplos 3D prontos para abrir e testar agora',
     showcaseLead:
-      'Toque em qualquer caso demonstrativo para ver os 3 indicadores resumidos (/m/<slug>) ou abrir direto no Mapa 3D (/app?case=<slug>).',
-    showcaseOpenStudio: 'Abrir no Mapa 3D',
+      'Abra qualquer caso demonstrativo direto no Hub 3D ou veja a ficha resumida com os principais indicadores.',
+    showcaseOpenStudio: 'Abrir no Hub 3D',
     showcaseViewModel: 'Ver ficha resumida',
     showcaseBalanceLabel: 'Resultado 10 anos',
     showcaseAbatementLabel: 'Emissões evitadas',
@@ -1365,7 +1375,7 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Os selos e dossiês emitidos na Ecbyts seguem a norma ABNT NBR ISO 14021 como autodeclaração ambiental de 1ª parte: são emitidos sob responsabilidade técnica do próprio declarante, com fronteira de escopo explícita, memória de cálculo e integridade verificável via contêiner .ecbt v2 (SHA-256 + SHA3-256). Não constituem acreditação nem atestado de organismo de 3ª parte.',
     isoVerifyCta: 'Abrir verificador público (/verify-stamp)',
     footerTagline:
-      'Software Ambiental 3D e Gêmeos Digitais com conferência CONAMA 420 / CETESB DD 125, inventário GEE ISO 14064-1, saldo ECBT Score e Selo QR verificável.',
+      'Hub Ambiental 3D: projetos, normas (CONAMA 420, CETESB, US EPA/UE, ISO 14064-1), equipe, IA local e conector MCP em um só lugar.',
     footerGroupShortcuts: 'Ferramentas & Atalhos',
     footerGroupProduct: 'Produto & Serviços',
     footerGroupDocs: 'Documentação & Referências',
@@ -1408,48 +1418,49 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     navPricing: 'Pricing',
     navDocs: 'Docs',
     navCta: 'Create Free Account',
-    seoTitle: 'Ecbyts — 3D Environmental Software, Plumes & Reports',
+    seoTitle: 'Ecbyts — 3D Environmental Hub: Projects, Standards & AI',
     seoDescription:
-      'Upload monitoring well or emissions spreadsheets, see 3D contaminant plumes and US EPA / EU regulatory limits live, and export auditable reports.',
-    heroEyebrow: '3D Environmental Software in Browser · Free to Start · Local-First Browser Storage',
+      'Browser-based 3D Environmental Hub: screen US EPA, EU & ISO 14064-1 limits, run 29 physics solvers, collaborate with teams and AI, and export reports.',
+    heroEyebrow: '3D Environmental Hub in Browser · Free to Start · Local-First Private Storage',
     heroHeadline:
-      '3D Environmental Software: Contaminant Plumes, Site Monitoring and Reports in Minutes',
+      '3D Environmental Hub: Projects, Standards, Teams and AI in One Place',
     heroSubheadline:
-      'Import your well or emissions spreadsheet, screen US EPA (MCL/RSL) and EU (2020/2184, RIVM, BBodSchV) limits with a live 3D plume, and export technical dossiers ready for PE / CEnv review.',
-    heroPrimaryCta: 'Try Free Site Screening Tool',
-    heroSecondaryAppCta: 'Open Free 3D Map',
+      'Upload spreadsheets or site plans, visualize in 3D, screen regulatory limits live, simulate scenarios with real physics, and collaborate with your team and AI right in the browser.',
+    heroPrimaryCta: 'Open Free 3D Hub',
+    heroSecondaryAppCta: 'Use Free Tools',
     heroRegisterCta: 'Create Free Account',
     heroVisualAlt:
       '3D hydrogeological plume view inside Ecbyts showing MW-01 to MW-06 monitoring wells, water table, BTEX benzene plume in µg/L, US EPA / EU threshold legend, and live compliance sidebar',
     heroVisualCaption: '3D BTEX/Benzene Plume · Wells MW-01..MW-06 · Live US EPA / EU Screening',
-    quickFactStep1Value: 'Spreadsheet → 3D Plume',
-    quickFactStep1Label: 'Drop CSV/Excel lab sheets and visualize wells, water table, and plumes fast',
-    quickFactStep2Value: 'US EPA / EU & GHG',
-    quickFactStep2Label: 'Automatic screening of US EPA MCL/RSL, EU 2020/2184, RIVM, BBodSchV, and ISO 14064-1',
-    quickFactStep3Value: 'ECBT Score + Physics',
-    quickFactStep3Label: 'Compare "What If?" scenarios using 29 physical solvers and USD / EUR balance',
-    quickFactStep4Value: 'Local Storage + QR Seal',
-    quickFactStep4Label: 'Projects stay in browser storage until exported; QR Seals verify SHA-256 file integrity',
+    quickFactStep1Value: '3D Projects',
+    quickFactStep1Label: 'Upload spreadsheets or site plans and view soil, water, air, noise, and plumes in browser',
+    quickFactStep2Value: 'Standards & Proofs',
+    quickFactStep2Label: 'Automatic US EPA, EU 2020/2184, RIVM, BBodSchV, ISO 14064-1 GHG, and formal math checks',
+    quickFactStep3Value: 'Simulation & Teams',
+    quickFactStep3Label: '29 physics solvers, "What If?" scenarios, PE/Auditor review, and verifiable QR Seals',
+    quickFactStep4Value: 'Open Hub & AI',
+    quickFactStep4Label: 'Free local AI, Claude & ChatGPT MCP connector, plugins, and local-first private storage',
     stepsKicker: 'How It Works',
-    stepsTitle: 'From field spreadsheet to technical report in 3 clear steps',
+    stepsTitle: 'How it works in 3 steps — from your data to team decisions',
     stepsLead:
-      'Zero heavy desktop installs: turn borehole lab reports and activity data into 3D visuals and reproducible calculation trails.',
-    step1Title: '1. Upload Excel/CSV (or paste lab results)',
+      'Zero heavy desktop installs or rework: bring spreadsheets, site plans, or lab reports and run 3D simulations, regulatory screening, and team reviews inside one Hub.',
+    step1Title: '1. Bring your data (spreadsheet, lab report, or 3D plan)',
     step1Body:
-      'Import monitoring wells, analytical concentrations (preserving <LOQ censored readings), or fuel and power consumption in seconds.',
-    step2Title: '2. Screen US EPA / EU limits and inspect the 3D plume',
+      'Import wells, analytical readings (preserving <LOQ), emissions data, layouts, or 3D models right in the browser in seconds.',
+    step2Title: '2. Screen standards, simulate in 3D, and test scenarios with AI',
     step2Body:
-      'Spot MCL/RSL and EU threshold exceedances immediately, render 3D kriging plumes with Logical Shadow Zones, and compare ECBT Score financial balances.',
-    step3Title: '3. Export technical dossiers ready for PE / CEnv review',
+      'Apply US EPA, EU 2020/2184, RIVM, BBodSchV, or ISO 14064-1 GHG live, run 29 physics solvers with Logical Shadow Zones, and compare financial scenarios with local AI.',
+    step3Title: '3. Review with your team and export reports with a QR Seal',
     step3Body:
-      'Download complete calculation trails, portable .ecbt v2 files, and issue first-party ISO 14021 QR Seals verifiable without login.',
+      'Invite Modelers, PEs, CEnvs, and Auditors (free for guests), download the .ecbt v2 calculation trail, and publish a no-login ISO 14021 QR Seal.',
     freeToolsBarText: 'Want to test with zero sign-up? Try our free browser calculators right now:',
     freeToolsConamaLabel: 'Free Site Contaminant Screener →',
     freeToolsGeeLabel: 'Free ISO 14064-1 GHG Calculator →',
+    freeToolsLeanLabel: 'Live Lean 4 Formal Verifier →',
     leanKicker: 'Mathematical Transparency & Technical Audit',
-    leanTitle: 'Optional formal audit: .ecbt v2 container, MULTD model, and real Lean 4.36.0 verification',
+    leanTitle: 'Optional math proof: check that physics, standards, and budget agree',
     leanLead:
-      'For high-scrutiny audits, regulators, and technical challenges, every .ecbt file compiles L1 algebraic invariants and real kernel-checked Lean 4.36.0 proofs (zero sorry) so physics, legal limits, and budgets stay consistent.',
+      'For high-scrutiny audits, regulators, and technical challenges, every .ecbt v2 file runs algebraic checks and real Lean 4.36.0 kernel verification — proving with zero gaps that physics, legal limits, and budgets never contradict.',
     leanReason1Title: '1. Confidence for every signer',
     leanReason1Body:
       'Executives, licensed engineers, and agencies verify that no liability was hidden.',
@@ -1461,13 +1472,13 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Submissions in /prize and .ecbt plugins in /marketplace pass formal math before human review.',
     leanReaderHeading: 'Executive summary for decision-makers',
     leanReaderItems: Object.freeze([
-      'Unified MULTD view without loose spreadsheets: 3D terrain, well history, US EPA / EU limits, financial balance, and licensed engineer sign-off.',
-      'Mass conservation proved: solute transfer closes exactly (verid_dryrun_mass_conserved in formal/EcbytsTwinConservation.lean).',
-      'Geometric & worst-case bounds proved: 1-Lipschitz union closure and minimax weak duality with zero gaps (sdf_union_preserves_1_lipschitz, minimax_weak_duality).',
-      'Live browser kernel check: edit, try breaking a proof, and re-run on the real Lean 4.36.0 kernel with #print axioms.',
+      'Unified view without loose spreadsheets: 3D terrain, well history, US EPA / EU limits, financial balance, and PE sign-off.',
+      'Mass conservation verified: solute transfers across compartments balance exactly with no hidden losses.',
+      'Geometric and worst-case bounds verified: 3D distance boundaries and critical scenarios checked with zero gaps.',
+      'Live browser verification: edit parameters, test edge cases, and re-run on the real Lean 4.36.0 kernel.',
     ]),
     leanReaderCta: 'Run live Lean 4.36.0 verifier now',
-    leanCodeHeading: 'Real Lean 4.36.0 kernel attested · formal/EcbytsTwinConservation.lean (0 gaps)',
+    leanCodeHeading: 'Real Lean 4.36.0 kernel attested · MULTD Model · formal/EcbytsTwinConservation.lean (0 gaps)',
     leanDisclosureSummary: 'Inspect real Lean 4.36.0 proof and run live verifier (auditors & R&D)',
     standardsKicker: 'Normative Backbone & Interoperability',
     standardsTitle: 'Auditable environmental standards embedded directly into calculations',
@@ -1480,8 +1491,8 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     showcaseKicker: 'One-Click 3D Showcases',
     showcaseTitle: '6 interactive 3D examples ready to open right now',
     showcaseLead:
-      'Pick any illustrative case to inspect its 3 summary indicators (/m/<slug>) or open it straight in the 3D Map (/app?case=<slug>).',
-    showcaseOpenStudio: 'Open in 3D Map',
+      'Open any illustrative demo case straight in the 3D Hub or view its summary sheet with the main indicators.',
+    showcaseOpenStudio: 'Open in 3D Hub',
     showcaseViewModel: 'View summary sheet',
     showcaseBalanceLabel: '10-yr outcome',
     showcaseAbatementLabel: 'Avoided emissions',
@@ -1499,7 +1510,7 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Stamps and dossiers issued through Ecbyts follow ISO 14021 as first-party environmental self-declarations under the declarant’s own responsibility (and remain subject to EU Directive 2024/825 EmpCo substantiation rules where applicable). SHA-256 + SHA3-256 hashes prove byte-level .ecbt v2 file integrity only; they do not constitute third-party accreditation or an external conformity attestation.',
     isoVerifyCta: 'Open public verifier (/verify-stamp)',
     footerTagline:
-      '3D Environmental Software and Digital Twins with US EPA & EU regulatory cartridges, ISO 14064-1 GHG calculations, ECBT Score, and QR verification.',
+      '3D Environmental Hub: projects, standards (US EPA, EU 2020/2184, CONAMA 420, ISO 14064-1), teams, local AI, and MCP connector in one place.',
     footerGroupShortcuts: 'Tools & Shortcuts',
     footerGroupProduct: 'Product & Advisory',
     footerGroupDocs: 'Docs & Standards',
@@ -1542,48 +1553,49 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     navPricing: 'Precios',
     navDocs: 'Docs',
     navCta: 'Crear Cuenta Gratis',
-    seoTitle: 'Ecbyts — Software Ambiental 3D, Plumas e Informes',
+    seoTitle: 'Ecbyts — Hub Ambiental 3D: Proyectos, Normas, Equipo IA',
     seoDescription:
-      'Sube planillas de pozos o emisiones, visualiza plumas 3D y límites UE 2020/2184, RIVM, BBodSchV y US EPA y genera informes técnicos.',
-    heroEyebrow: 'Software Ambiental 3D en el Navegador · Gratis para Empezar · Almacenamiento Local',
+      'Hub Ambiental 3D en el navegador: sube planillas, verifica normas UE/US EPA e ISO 14064-1, simula con 29 motores físicos, equipo e IA y genera informes.',
+    heroEyebrow: 'Hub Ambiental 3D en el Navegador · Gratis para Empezar · Almacenamiento Local',
     heroHeadline:
-      'Software Ambiental 3D: Gemelos Digitales 3D, Plumas e Informes en Minutos',
+      'Hub Ambiental 3D: Proyectos, Normas, Equipo e IA en un Solo Lugar',
     heroSubheadline:
-      'Importa tu planilla de pozos o emisiones, revisa la pluma 3D y los límites UE 2020/2184, RIVM, BBodSchV y US EPA al instante y exporta el informe técnico auditable.',
-    heroPrimaryCta: 'Abrir Verificador Ambiental Gratis',
-    heroSecondaryAppCta: 'Abrir Mapa 3D Gratis',
+      'Sube planillas o planos, visualiza en 3D, verifica normas ambientales al instante, simula escenarios con física real y trabaja con tu equipo e IA directo en el navegador.',
+    heroPrimaryCta: 'Abrir Hub 3D Gratis',
+    heroSecondaryAppCta: 'Usar Herramientas Gratis',
     heroRegisterCta: 'Crear Cuenta Gratis',
     heroVisualAlt:
       'Vista 3D hidrogeológica real en Ecbyts con pozos MW-01 a MW-06, nivel freático, pluma 3D de BTEX/Benceno en µg/L, leyenda UE 2020/2184 / US EPA y panel lateral de resultados',
     heroVisualCaption: 'Pluma 3D BTEX/Benceno · Pozos MW-01..MW-06 · Revisión UE 2020/2184 / US EPA en vivo',
-    quickFactStep1Value: 'Planilla → Pluma 3D',
-    quickFactStep1Label: 'Sube CSV/Excel de laboratorio y visualiza pozos, nivel freático y plumas',
-    quickFactStep2Value: 'UE / US EPA y GEI',
-    quickFactStep2Label: 'Revisión automática UE 2020/2184, RIVM, BBodSchV, US EPA e inventario ISO 14064-1',
-    quickFactStep3Value: 'ECBT Score + Física Real',
-    quickFactStep3Label: 'Compara escenarios "¿Y Si?" con 29 motores físicos y balance financiero',
-    quickFactStep4Value: 'Local + Sello QR',
-    quickFactStep4Label: 'Proyectos confidenciales y Sello ISO 14021 verificable sin iniciar sesión',
+    quickFactStep1Value: 'Proyectos en 3D',
+    quickFactStep1Label: 'Sube planillas o planos y visualiza suelo, agua, aire, ruido y plumas en el navegador',
+    quickFactStep2Value: 'Normas y Pruebas',
+    quickFactStep2Label: 'Verificación automática UE 2020/2184, US EPA, RIVM, BBodSchV, GEI ISO 14064-1 y prueba formal',
+    quickFactStep3Value: 'Simulación y Equipo',
+    quickFactStep3Label: '29 motores físicos, escenarios "¿Y Si?", revisión de RT/Auditor y Sello QR verificable',
+    quickFactStep4Value: 'Hub Abierto e IA',
+    quickFactStep4Label: 'IA local gratis, conector para Claude y ChatGPT (MCP), plugins y datos 100% privados',
     stepsKicker: 'Cómo Funciona',
-    stepsTitle: 'De la planilla al informe técnico en 3 pasos claros',
+    stepsTitle: 'Cómo funciona en 3 pasos — de tus datos a la decisión en equipo',
     stepsLead:
-      'Sin instalaciones pesadas: convierte informes de pozos y consumos en modelos 3D auditables y listos para el Responsable Técnico.',
-    step1Title: '1. Sube tu planilla Excel/CSV (o pega el informe)',
+      'Sin instalaciones pesadas ni retrabajo: trae planillas, planos o informes y dirige simulaciones 3D, verificación normativa y revisiones técnicas en el mismo Hub.',
+    step1Title: '1. Trae tus datos (planilla, informe o plano 3D)',
     step1Body:
-      'Importa pozos de monitoreo, concentraciones analíticas (preservando <LQ) o consumos energéticos en segundos.',
-    step2Title: '2. Verifica límites UE / US EPA y ve la pluma 3D',
+      'Importa pozos, lecturas de laboratorio (preservando <LQ), emisiones, planos o modelos 3D directo en el navegador en segundos.',
+    step2Title: '2. Verifica normas, simula en 3D y prueba escenarios con IA',
     step2Body:
-      'Detecta excedencias al instante, visualiza la pluma 3D con Kriging y Zona de Sombra Lógica y calcula el ECBT Score.',
-    step3Title: '3. Exporta informe técnico listo para revisión',
+      'Aplica UE 2020/2184, US EPA, RIVM, BBodSchV o GEI ISO 14064-1 al instante, ejecuta 29 motores físicos con Zona de Sombra Lógica y compara escenarios con IA local.',
+    step3Title: '3. Revisa con tu equipo y emite el informe con Sello QR',
     step3Body:
-      'Descarga la memoria de cálculo completa, archivo abierto .ecbt v2 y emite el Sello QR ISO 14021 (1.ª parte).',
+      'Invita a Modelador, RT, RL y Auditor (gratis para invitados), descarga la memoria de cálculo (.ecbt v2) y publica el Sello QR ISO 14021 verificable sin registro.',
     freeToolsBarText: '¿Quieres probar sin registrarte? Usa ahora nuestras calculadoras gratuitas:',
     freeToolsConamaLabel: 'Verificador de Sitios Contaminados →',
     freeToolsGeeLabel: 'Calculadora Inventario GEI ISO 14064-1 →',
+    freeToolsLeanLabel: 'Verificador Formal Lean 4 →',
     leanKicker: 'Transparencia Matemática y Auditoría Técnica',
-    leanTitle: 'Auditoría formal opcional: contenedor .ecbt v2, Modelo MULTD y kernel real Lean 4.36.0',
+    leanTitle: 'Prueba matemática opcional: verifica que física, norma y presupuesto cuadran',
     leanLead:
-      'Para auditorías exigentes y desafíos técnicos, cada clave .ecbt compila invariantes algebraicos L1 y pruebas formales verificadas en el kernel real Lean 4.36.0 (0 sorry) sin contradicciones.',
+      'Para auditorías exigentes y desafíos técnicos, cada archivo .ecbt v2 ejecuta comprobaciones algebraicas y verificación real en el kernel Lean 4.36.0 — demostrando sin lagunas que física, límites legales y presupuesto no se contradicen.',
     leanReason1Title: '1. Seguridad para quien aprueba y firma',
     leanReason1Body:
       'Dirección, Responsable Técnico y autoridad comprueban que ningún pasivo quedó fuera.',
@@ -1595,13 +1607,13 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Propuestas en /prize y plugins .ecbt pasan por validación matemática antes del fallo humano.',
     leanReaderHeading: 'Resumen ejecutivo para gestión y RT',
     leanReaderItems: Object.freeze([
-      'Visión MULTD unificada sin planillas sueltas: mapa 3D, línea de tiempo, límites UE / US EPA, balance y firma del RT.',
-      'Conservación de masa probada: balance exacto de soluto (verid_dryrun_mass_conserved en formal/EcbytsTwinConservation.lean).',
-      'Geometría y peor caso probados: cierre 1-Lipschitz y dualidad minimax sin lagunas (sdf_union_preserves_1_lipschitz y minimax_weak_duality).',
-      'Prueba en vivo en la web: edita, intenta romper un teorema y reejecuta en el kernel real Lean 4.36.0 con #print axioms.',
+      'Visión unificada sin planillas sueltas: mapa 3D, historial de pozos, límites UE / US EPA, balance y firma del RT.',
+      'Conservación de masa verificada: el balance de solutos entre compartimentos cierra exactamente sin pérdidas ocultas.',
+      'Límites geométricos y de peor caso probados: fronteras 3D y escenarios críticos verificados sin lagunas.',
+      'Prueba en vivo en la web: edita parámetros, intenta romper un cálculo y reejecuta en el kernel real Lean 4.36.0.',
     ]),
     leanReaderCta: 'Ejecutar verificador real Lean 4 ahora',
-    leanCodeHeading: 'Kernel Real Lean 4.36.0 atestado · formal/EcbytsTwinConservation.lean (0 lagunas)',
+    leanCodeHeading: 'Kernel Real Lean 4.36.0 atestado · Modelo MULTD · formal/EcbytsTwinConservation.lean (0 lagunas)',
     leanDisclosureSummary: 'Ver prueba formal Lean 4.36.0 real y probar en el verificador (auditores e I+D)',
     standardsKicker: 'Base Normativa e Interoperabilidad',
     standardsTitle: 'Normas ambientales integradas directamente en el motor de cálculo',
@@ -1614,8 +1626,8 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     showcaseKicker: 'Vitrinas 3D Listas en 1 Clic',
     showcaseTitle: '6 ejemplos 3D interactivos listos para abrir ahora',
     showcaseLead:
-      'Toca cualquier escenario demostrativo para ver sus 3 indicadores claros (/m/<slug>) o abrirlo en el Mapa 3D (/app?case=<slug>).',
-    showcaseOpenStudio: 'Abrir en Mapa 3D',
+      'Abre cualquier caso demostrativo directo en el Hub 3D o consulta su ficha resumida con los indicadores principales.',
+    showcaseOpenStudio: 'Abrir en el Hub 3D',
     showcaseViewModel: 'Ver ficha resumida',
     showcaseBalanceLabel: 'Resultado 10 años',
     showcaseAbatementLabel: 'Emisiones evitadas',
@@ -1633,7 +1645,7 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'Los sellos y expedientes emitidos en Ecbyts siguen estrictamente la norma ISO 14021 como autodeclaración ambiental de 1.ª parte: se emiten bajo responsabilidad del propio declarante, con alcance acotado, memoria de cálculo e integridad verificable mediante .ecbt v2 (SHA-256 + SHA3-256). No constituyen acreditación ni atestado de tercera parte.',
     isoVerifyCta: 'Abrir verificador público (/verify-stamp)',
     footerTagline:
-      'Software Ambiental 3D con cartuchos UE 2020/2184 / US EPA, inventario GEI ISO 14064-1, saldo ECBT Score y sello QR verificable.',
+      'Hub Ambiental 3D: proyectos, normas (UE 2020/2184, US EPA, CONAMA 420, ISO 14064-1), equipo, IA local y conector MCP en un solo lugar.',
     footerGroupShortcuts: 'Herramientas y Accesos',
     footerGroupProduct: 'Producto y Consultoría',
     footerGroupDocs: 'Documentación y Normas',
@@ -1676,43 +1688,44 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     navPricing: 'الأسعار',
     navDocs: 'التوثيق',
     navCta: 'حساب مجاني',
-    seoTitle: 'Ecbyts — برنامج بيئي 3D للخرائط والتقارير الفنية',
+    seoTitle: 'Ecbyts — مركز بيئي 3D: المشاريع والمعايير والفريق وIA',
     seoDescription:
-      'ارفع جدول الآبار أو الانبعاثات وشاهد سحابة الملوثات ثلاثية الأبعاد وحدود CONAMA 420 / CETESB DD 125 فوراً مع تقرير جاهز للمراجعة الهندسية.',
-    heroEyebrow: 'برنامج بيئي ثلاثي الأبعاد في المتصفح · مجاناً للبداية · سرية 100%',
-    heroHeadline: 'برنامج بيئي 3D: خرائط الملوثات CONAMA 420 والرصد والتقارير في دقائق',
+      'مركز بيئي 3D في المتصفح: ارفع الجداول، افحص معايير CONAMA 420 وUS EPA والاتحاد الأوروبي وISO 14064-1، وحاكِ بالفيزياء مع فريقك والذكاء الاصطناعي.',
+    heroEyebrow: 'مركز بيئي 3D في المتصفح · مجاني للبدء · بيانات خاصة 100%',
+    heroHeadline: 'المركز البيئي 3D: المشاريع والمعايير والفريق والذكاء الاصطناعي في مكان واحد',
     heroSubheadline:
-      'ارفع جدول الآبار أو الانبعاثات، شاهد سحابة الملوثات ثلاثية الأبعاد وحدود CONAMA 420 / CETESB DD 125 فوراً، وصدّر تقريراً فنياً جاهزاً لمراجعة المهندس المسؤول.',
-    heroPrimaryCta: 'جرّب فاحص CONAMA 420 مجاناً',
-    heroSecondaryAppCta: 'افتح خريطة 3D مجاناً',
+      'ارفع الجداول أو المخططات، شاهدها في 3D، افحص المعايير البيئية فوراً، حاكِ السيناريوهات بفيزياء حقيقية وتعاون مع فريقك والذكاء الاصطناعي مباشرة في المتصفح.',
+    heroPrimaryCta: 'افتح المركز 3D مجاناً',
+    heroSecondaryAppCta: 'جرّب الأدوات المجانية',
     heroRegisterCta: 'إنشاء حساب مجاني',
     heroVisualAlt:
       'عرض ثلاثي الأبعاد حقيقي للتضاريس الجوفية والآبار PM-01 إلى PM-06 ومستوى المياه وسحابة البنزين وفق CONAMA 420 وCETESB DD 125',
     heroVisualCaption: 'سحابة 3D للملوثات · الآبار PM-01..PM-06 · فحص CONAMA 420 / CETESB DD 125 مباشر',
-    quickFactStep1Value: 'جدول ← سحابة 3D',
-    quickFactStep1Label: 'ارفع ملف CSV/Excel وشاهد الآبار ومستوى المياه والملوثات فوراً',
-    quickFactStep2Value: 'CONAMA 420 وISO 14064',
-    quickFactStep2Label: 'فحص تلقائي لحدود VP/VI وCETESB DD 125 وجرد الانبعاثات',
-    quickFactStep3Value: 'ECBT Score + فيزياء',
-    quickFactStep3Label: '29 محركاً فيزيائياً للتحقق من كل سيناريو وميزان مالي',
-    quickFactStep4Value: 'سرية 100% + QR',
-    quickFactStep4Label: 'مشاريع سرية بالكامل وختم QR عام للتحقق دون دخول',
+    quickFactStep1Value: 'مشاريع 3D',
+    quickFactStep1Label: 'ارفع الجداول أو المخططات وشاهد التربة والمياه والهواء والضوضاء والسحب في المتصفح',
+    quickFactStep2Value: 'المعايير والبراهين',
+    quickFactStep2Label: 'فحص تلقائي لـ CONAMA 420 وCETESB وUS EPA/UE وجرد ISO 14064-1 وبرهان صوري',
+    quickFactStep3Value: 'المحاكاة والفريق',
+    quickFactStep3Label: '29 محركاً فيزيائياً، سيناريوهات "ماذا لو؟"، مراجعة المهندس والمدقق وختم QR',
+    quickFactStep4Value: 'مركز مفتوح وIA',
+    quickFactStep4Label: 'ذكاء اصطناعي محلي مجاني، موصل Claude وChatGPT (MCP)، إضافات وبيانات خاصة 100%',
     stepsKicker: 'كيف يعمل البرنامج',
-    stepsTitle: 'من جدول المختبر إلى التقرير الفني في 3 خطوات واضحة',
-    stepsLead: 'دون تثبيت ثقيل: حوّل بيانات الآبار والانبعاثات إلى خرائط 3D وتقارير قابلة للتدقيق.',
-    step1Title: '1. ارفع ملف Excel/CSV أو الصق نتائج المختبر',
-    step1Body: 'استورد آبار الرصد والقياسات الكيميائية أو استهلاك الوقود والكهرباء خلال ثوانٍ.',
-    step2Title: '2. افحص حدود CONAMA 420 / CETESB DD 125 وشاهد السحابة 3D',
-    step2Body: 'يحدد المحرك التجاوزات فوراً ويعرض Kriging 3D ومناطق الظل المنطقي ورصيد ECBT Score.',
-    step3Title: '3. صدّر تقريراً فنياً جاهزاً لمراجعة المهندس المسؤول',
-    step3Body: 'نزّل سجل الحسابات وملف .ecbt v2 وختم ISO 14021 (طرف أول) القابل للتحقق.',
+    stepsTitle: 'كيف يعمل في 3 خطوات — من بياناتك إلى قرار الفريق',
+    stepsLead: 'دون تثبيت ثقيل: ارفع الجداول أو المخططات أو تقارير المختبر وأجرِ المحاكاة 3D وفحص المعايير ومراجعة الفريق في المركز نفسه.',
+    step1Title: '1. اجلب بياناتك (جدول أو تقرير مختبر أو مخطط 3D)',
+    step1Body: 'استورد الآبار والقياسات الكيميائية والانبعاثات والمخططات أو النماذج 3D مباشرة في المتصفح خلال ثوانٍ.',
+    step2Title: '2. افحص المعايير وحاكِ في 3D واختبر السيناريوهات مع IA',
+    step2Body: 'طبّق CONAMA 420 وCETESB وUS EPA/UE أو ISO 14064-1 فوراً وشغّل 29 محركاً فيزيائياً ومناطق الظل المنطقي مع ذكاء اصطناعي محلي.',
+    step3Title: '3. راجع مع فريقك وصدّر التقرير بختم QR',
+    step3Body: 'ادعُ النمذجة والمهندس المسؤول والمدقق مجاناً، ونزّل سجل الحسابات (.ecbt v2) وختم ISO 14021 القابل للتحقق دون دخول.',
     freeToolsBarText: 'تريد التجربة دون تسجيل؟ استخدم الأدوات المجانية الآن:',
     freeToolsConamaLabel: 'فاحص CONAMA 420 / CETESB DD 125 ←',
     freeToolsGeeLabel: 'حاسبة جرد الانبعاثات ISO 14064-1 ←',
+    freeToolsLeanLabel: 'مدقق Lean 4 الصوري المباشر ←',
     leanKicker: 'الشفافية الرياضية والتدقيق التقني',
-    leanTitle: 'تدقيق صوري اختياري: حاوية .ecbt v2 ونموذج MULTD ونواة Lean 4.36.0 حقيقية',
+    leanTitle: 'برهان رياضي اختياري: تحقق أن الفيزياء والمعايير والميزانية متطابقة',
     leanLead:
-      'للتدقيق الصارم، يُنتج كل ملف .ecbt فحص ثوابت L1 وبراهين حقيقية مدققة بنواة Lean 4.36.0 (صفر ثغرات).',
+      'للتدقيق الصارم والجهات البيئية، يخضع كل ملف .ecbt v2 لفحص جبري وتحقق حقيقي في نواة Lean 4.36.0 بلا ثغرات.',
     leanReason1Title: '1. أمان للمعتمدين',
     leanReason1Body: 'يتحقق المدير والمهندس من دقة كل رقم.',
     leanReason2Title: '2. تحديث لحظي',
@@ -1721,26 +1734,26 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
     leanReason3Body: 'تُفحص مقترحات /prize وإضافات .ecbt رياضياً.',
     leanReaderHeading: 'ملخص الإدارة',
     leanReaderItems: Object.freeze([
-      'رؤية MULTD موحدة: خريطة 3D وسجل الآبار والحدود والميزان المالي واعتماد المهندس.',
-      'حفظ الكتلة مُثبت رياضياً (verid_dryrun_mass_conserved في formal/EcbytsTwinConservation.lean).',
-      'إغلاق 1-Lipschitz وثنائية Minimax مُثبتة بلا ثغرات (minimax_weak_duality).',
-      'اختبار مباشر في المتصفح عبر نواة Lean 4.36.0 الحقيقية مع تدقيق #print axioms.',
+      'رؤية موحدة بلا جداول متفرقة: خريطة 3D وسجل الآبار والحدود والميزان المالي واعتماد المهندس.',
+      'حفظ الكتلة مُتحقق منه رياضياً دون فقدان مخفي بين الطبقات.',
+      'حدود هندسية وسيناريوهات أسوأ حالة مُثبتة رياضياً دون ثغرات.',
+      'اختبار مباشر في المتصفح عبر نواة Lean 4.36.0 الحقيقية.',
     ]),
     leanReaderCta: 'شغّل مدقق Lean 4 الحقيقي',
-    leanCodeHeading: 'نواة Lean 4.36.0 حقيقية · formal/EcbytsTwinConservation.lean (0 ثغرات)',
+    leanCodeHeading: 'نواة Lean 4.36.0 حقيقية · Modelo MULTD · formal/EcbytsTwinConservation.lean (0 ثغرات)',
     leanDisclosureSummary: 'عرض برهان Lean 4.36.0 الحقيقي (للمدققين)',
     standardsKicker: 'المرجعية المعيارية',
     standardsTitle: 'معايير بيئية مدمجة في الحسابات الهندسية',
     standardsLead:
-      'دون صناديق سوداء: كل حساب يستند إلى معيار CONAMA 420 وCETESB DD 125 وISO 14064-1 وISO 14040 وISO 14021.',
+      'دون صناديق سوداء: كل حساب يستند إلى معيار CONAMA 420 وCETESB DD 125 وUS EPA والاتحاد الأوروبي وISO 14064-1 وISO 14040 وISO 14021.',
     personasKicker: 'مسارات حسب الدور',
     personasTitle: '3 مسارات مباشرة: المكاتب البيئية والمنشآت الصناعية ومطورو الوكلاء',
     personasLead: 'نواة رياضية حتمية واحدة للمهندسين وصناع القرار ومطوري MCP.',
     showcaseKicker: 'أمثلة 3D بنقرة واحدة',
     showcaseTitle: '6 أمثلة ثلاثية الأبعاد جاهزة الآن',
     showcaseLead:
-      'اختر أي سيناريو لعرض مؤشراته (/m/<slug>) أو فتحه في الخريطة 3D (/app?case=<slug>).',
-    showcaseOpenStudio: 'تشغيل 3D',
+      'افتح أي حالة توضيحية مباشرة في المركز 3D أو اعرض بطاقتها الملخصة بأهم المؤشرات.',
+    showcaseOpenStudio: 'افتح في المركز 3D',
     showcaseViewModel: 'الملخص',
     showcaseBalanceLabel: 'نتيجة 10 سنوات',
     showcaseAbatementLabel: 'خفض الانبعاثات',
@@ -1758,7 +1771,7 @@ const LANDING_COPY_BY_FAMILY: Readonly<Record<PublicLocaleFamily, LandingCopyBun
       'تتبع أختام Ecbyts معيار ISO 14021 كإعلانات ذاتية من الطرف الأول داخل حاوية .ecbt v2 (SHA-256 وSHA3-256)، ولا تمثل اعتماد طرف ثالث.',
     isoVerifyCta: 'افتح المدقق العام (/verify-stamp)',
     footerTagline:
-      'برنامج بيئي 3D للخرائط والتوائم الرقمية مع اعتماد المهندس المسؤول وختم QR.',
+      'مركز بيئي 3D: المشاريع والمعايير (CONAMA 420 وCETESB وUS EPA/UE وISO 14064-1) والفريق والذكاء الاصطناعي المحلي وموصل MCP في مكان واحد.',
     footerGroupShortcuts: 'أدوات واختصارات',
     footerGroupProduct: 'المنتج',
     footerGroupDocs: 'التوثيق',
@@ -1858,16 +1871,15 @@ const EU_LANDING_COPY_OVERRIDES: Readonly<
     navMarketplace: 'Marktplatz & Plugins',
     navPricing: 'Preise',
     navCta: 'Plattform öffnen',
-    seoTitle: 'Ecbyts — 3D-Umwelt-Digital-Twin (EU 2020/2184 · BBodSchV)',
+    seoTitle: 'Ecbyts — 3D-Umwelt-Hub: Projekte, Normen, Team & KI',
     seoDescription:
-      'Deterministischer 3D-Digital-Twin für Altlasten, Grundwasser, EU 2020/2184, BBodSchV 2023 und lokale Browser-Speicherung.',
-    heroEyebrow: '3D-Digital-Twin & KI · Kostenlos im Browser · Lokal im Browser gespeichert',
-    heroHeadline:
-      'Der 3D-Digital-Twin für Altlasten und Umwelttechnik: KI schlägt vor, 29 Physik-Engines prüfen, Sie entscheiden',
+      '3D-Umwelt-Hub im Browser: EU 2020/2184, BBodSchV 2023, US EPA & ISO 14064-1 prüfen, 29 Physik-Engines mit Team und KI nutzen, Berichte erstellen.',
+    heroEyebrow: '3D-Umwelt-Hub im Browser · Kostenlos starten · Lokal im Browser gespeichert',
+    heroHeadline: '3D-Umwelt-Hub: Projekte, Normen, Team und KI an einem Ort',
     heroSubheadline:
-      'Modellieren Sie Untergrund, Oberfläche und Atmosphäre lokal im Browser ohne Cloud-Upload — mit EU-Richtlinie 2020/2184, BBodSchV 2023, RIVM, Lean 4.36.0 Nachweisen und prüfbarem ISO-14021-QR-Siegel.',
-    heroPrimaryCta: 'Kostenloses Altlasten-Screening testen',
-    heroSecondaryAppCta: 'Kostenlose 3D-Karte öffnen',
+      'Tabellen oder Pläne hochladen, in 3D visualisieren, EU 2020/2184, BBodSchV 2023, US EPA und ISO 14064-1 live prüfen und lokal im Browser mit Team und KI simulieren.',
+    heroPrimaryCta: 'Kostenlosen 3D-Hub öffnen',
+    heroSecondaryAppCta: 'Kostenlose Tools testen',
     pricingTitle: 'Kostenlos im Browser starten. Skalieren erst bei Bedarf.',
     pricingLead:
       'Unbegrenzte lokale Projekte dauerhaft kostenlos (€0, DSGVO local-first, AGPL-3.0). Pro ab €15/Monat oder €150/Jahr (2 Monate gratis), ISO-14021-Siegel ab €7 (Modellierer: €0).',
@@ -1880,16 +1892,15 @@ const EU_LANDING_COPY_OVERRIDES: Readonly<
     navMarketplace: 'Marketplace & Plugins',
     navPricing: 'Tarifs',
     navCta: 'Ouvrir la plateforme',
-    seoTitle: 'Ecbyts — Jumeau Numérique 3D (UE 2020/2184 · NF X31-620)',
+    seoTitle: 'Ecbyts — Hub Environnemental 3D : Projets, Normes & IA',
     seoDescription:
-      'Jumeau numérique 3D déterministe pour sites et sols pollués, eaux souterraines, Directive (UE) 2020/2184, IED 2.0 et stockage local.',
-    heroEyebrow: 'Hub de Jumeaux Numériques 3D & IA · Gratuit dans le navigateur · Stockage local navigateur',
-    heroHeadline:
-      'Le Jumeau Numérique 3D pour simuler avant de dépenser : l’IA propose, 29 moteurs physiques vérifient, vous décidez',
+      'Hub Environnemental 3D dans le navigateur : contrôlez UE 2020/2184, NF X31-620, US EPA et ISO 14064-1, simulez en 3D avec équipe et IA sans transfert cloud.',
+    heroEyebrow: 'Hub Environnemental 3D dans le Navigateur · Gratuit · Stockage Local',
+    heroHeadline: 'Hub Environnemental 3D : Projets, Normes, Équipe et IA en un Seul Lieu',
     heroSubheadline:
-      'Modélisez sous-sol, surface et atmosphère localement dans le navigateur sans transfert cloud — avec Directive (UE) 2020/2184, NF X31-620, RIVM, preuves Lean 4.36.0 et Sceau QR ISO 14021 vérifiable.',
-    heroPrimaryCta: 'Tester le Screening Sites Pollués',
-    heroSecondaryAppCta: 'Ouvrir la Carte 3D Gratuite',
+      'Importez tableaux ou plans, visualisez en 3D, vérifiez UE 2020/2184, NF X31-620, US EPA et ISO 14064-1 en direct et collaborez avec équipe et IA dans le navigateur.',
+    heroPrimaryCta: 'Ouvrir le Hub 3D Gratuit',
+    heroSecondaryAppCta: 'Essayer les Outils Gratuits',
     pricingTitle: 'Démarrez gratuitement dans le navigateur. Passez à Pro seulement si besoin.',
     pricingLead:
       'Projets locaux illimités gratuits (0 €, RGPD local-first, AGPL-3.0). Pro à 15 €/mois ou 150 €/an (2 mois offerts), Sceau ISO 14021 dès 7 € (Modélisateur : 0 €).',
@@ -1902,16 +1913,15 @@ const EU_LANDING_COPY_OVERRIDES: Readonly<
     navMarketplace: 'Marketplace & Plugin',
     navPricing: 'Prezzi',
     navCta: 'Apri Piattaforma',
-    seoTitle: 'Ecbyts — Gemello Digitale 3D (UE 2020/2184 · D.Lgs. 152)',
+    seoTitle: 'Ecbyts — Hub Ambientale 3D: Progetti, Norme, Team e IA',
     seoDescription:
-      'Gemello digitale 3D deterministico per siti contaminati, acque sotterranee, Direttiva (UE) 2020/2184, D.Lgs. 152/2006 e uso locale.',
-    heroEyebrow: 'Hub di Gemelli Digitali 3D e IA · Gratis nel browser · Archiviazione locale nel browser',
-    heroHeadline:
-      'Il Gemello Digitale 3D per simulare prima di spendere: l’IA propone, 29 motori fisici verificano, tu decidi',
+      'Hub Ambientale 3D nel browser: verifica UE 2020/2184, D.Lgs. 152/2006, US EPA e ISO 14064-1, simula con 29 motori fisici, team e IA ed esporta report.',
+    heroEyebrow: 'Hub Ambientale 3D nel Browser · Gratis · Archiviazione Locale',
+    heroHeadline: 'Hub Ambientale 3D: Progetti, Norme, Team e IA in un Unico Posto',
     heroSubheadline:
-      'Modella sottosuolo, superficie e atmosfera localmente nel browser senza upload cloud — con Direttiva (UE) 2020/2184, D.Lgs. 152/2006, RIVM, prove Lean 4.36.0 e Sigillo QR ISO 14021 verificabile.',
-    heroPrimaryCta: 'Prova Screening Siti Contaminati',
-    heroSecondaryAppCta: 'Apri Mappa 3D Gratis',
+      'Carica fogli o planimetrie, visualizza in 3D, verifica UE 2020/2184, D.Lgs. 152/2006, US EPA e ISO 14064-1 dal vivo e collabora con team e IA nel browser.',
+    heroPrimaryCta: 'Apri Hub 3D Gratis',
+    heroSecondaryAppCta: 'Usa Strumenti Gratuiti',
     pricingTitle: 'Inizia gratis nel browser. Passa a Pro solo quando serve.',
     pricingLead:
       'Progetti locali illimitati gratis (€0, GDPR local-first, AGPL-3.0). Pro a €15/mese o €150/anno (2 mesi gratis), Sigillo ISO 14021 da €7 (Modellatore: €0).',
@@ -2167,9 +2177,9 @@ export function buildLandingPageModel(
     ),
   );
 
-  const secondaryAppCta = Object.freeze({
+  const secondaryToolsCta = Object.freeze({
     label: copy.heroSecondaryAppCta,
-    href: '/app' as const,
+    href: '/ferramentas/conama-420-cetesb' as const,
   });
   const registerHeroCta = Object.freeze({
     label: copy.heroRegisterCta,
@@ -2192,11 +2202,11 @@ export function buildLandingPageModel(
       subheadline: copy.heroSubheadline,
       primaryCta: Object.freeze({
         label: copy.heroPrimaryCta,
-        href: '/ferramentas/conama-420-cetesb' as const,
+        href: '/app' as const,
       }),
-      secondaryCta: secondaryAppCta,
+      secondaryCta: secondaryToolsCta,
       registerCta: registerHeroCta,
-      secondaryCtas: Object.freeze([secondaryAppCta, registerHeroCta] as const),
+      secondaryCtas: Object.freeze([secondaryToolsCta, registerHeroCta] as const),
       quickFacts: Object.freeze([
         Object.freeze({ value: copy.quickFactStep1Value, label: copy.quickFactStep1Label }),
         Object.freeze({ value: copy.quickFactStep2Value, label: copy.quickFactStep2Label }),
@@ -2221,16 +2231,16 @@ export function buildLandingPageModel(
 
 const LANDING_INLINE_CSS = (`${ECBYTS_SELF_HOSTED_FONT_FACES_CSS}` + `
 :root{
-  --lp-bg:#0b1218;--lp-surface:#121b23;--lp-surface-2:#1c2127;--lp-border:#253646;
-  --lp-text:#eef6f8;--lp-muted:#b9cdd9;--lp-accent:#5ac8c8;--lp-accent-strong:#4ad6a5;
+  --lp-bg:#0b1218;--lp-s:#121b23;--lp-surface-2:#1c2127;--lp-b:#253646;
+  --lp-text:#eef6f8;--lp-m:#b9cdd9;--lp-accent:#5ac8c8;--lp-accent-strong:#4ad6a5;
   --lp-accent-ink:#072024;--lp-teal:#0d8a96;--lp-blue:#2e6fb7;--lp-sky:#68a4e3;
   --lp-amber:#e8c46a;--lp-coral:#c85a5a;--lp-purple:#8a6fc8;--lp-iso-bg:rgba(232,196,106,.12);
-  --lp-radius:16px;--lp-max:1160px;
+  --lp-radius:16px;--lp-max:1160px;--lp-fd:${ECBYTS_BRAND_FONTS.display};--lp-fm:${ECBYTS_BRAND_FONTS.mono};
 }
 @media (prefers-color-scheme: light){
   :root{
-    --lp-bg:#f4f7fa;--lp-surface:#ffffff;--lp-surface-2:#e8ecf1;--lp-border:#c9d6e8;
-    --lp-text:#1c2127;--lp-muted:#5a6572;--lp-accent:#184791;--lp-accent-strong:#2e6fb7;
+    --lp-bg:#f4f7fa;--lp-s:#ffffff;--lp-surface-2:#e8ecf1;--lp-b:#c9d6e8;
+    --lp-text:#1c2127;--lp-m:#5a6572;--lp-accent:#184791;--lp-accent-strong:#2e6fb7;
     --lp-accent-ink:#ffffff;--lp-sky:#184791;--lp-amber:#9b7419;--lp-iso-bg:#fdf6e3;--lp-legal-bg:#eef3fa;
   }
 }
@@ -2242,83 +2252,87 @@ a:focus-visible,summary:focus-visible{outline:3px solid var(--lp-accent);outline
 .lp-skip{position:absolute;inset-inline-start:-9999px;top:0;background:var(--lp-accent);color:var(--lp-accent-ink);padding:.75rem 1rem;font-weight:700;z-index:100}
 .lp-skip:focus{inset-inline-start:1rem;top:1rem;border-radius:10px}
 .lp-wrap{max-width:var(--lp-max);margin-inline:auto;padding-inline:1.5rem}
-.lp-header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:var(--lp-bg);border-bottom:1px solid var(--lp-border)}
+.lp-header{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);background:var(--lp-bg);border-bottom:1px solid var(--lp-b)}
 .lp-header-in{display:flex;align-items:center;justify-content:space-between;gap:.85rem;min-height:64px;flex-wrap:wrap;padding-block:.5rem}
-.lp-brand{display:inline-flex;align-items:center;gap:.55rem;font-family:${ECBYTS_BRAND_FONTS.display};font-weight:700;font-size:1.2rem;letter-spacing:-.025em}
-.lp-ver-pill{display:inline-flex;align-items:center;padding:.14rem .48rem;border-radius:999px;border:1px solid var(--lp-border);background:var(--lp-surface);font-family:${ECBYTS_BRAND_FONTS.mono};font-size:.73rem;font-weight:600;color:var(--lp-muted)}
-.lp-nav{display:flex;align-items:center;gap:.38rem;flex-wrap:wrap;font-size:.86rem;color:var(--lp-muted)}
+.lp-brand{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--lp-fd);font-weight:700;font-size:1.2rem;letter-spacing:-.025em}
+.lp-ver-pill{display:inline-flex;align-items:center;padding:.14rem .48rem;border-radius:999px;border:1px solid var(--lp-b);background:var(--lp-s);font-family:var(--lp-fm);font-size:.73rem;font-weight:600;color:var(--lp-m)}
+.lp-nav{display:flex;align-items:center;gap:.38rem;flex-wrap:wrap;font-size:.86rem;color:var(--lp-m)}
 .lp-nav-pill{padding:.34rem .64rem;border-radius:999px;border:1px solid transparent}
-.lp-nav-pill:hover{color:var(--lp-text);background:var(--lp-surface);border-color:var(--lp-border)}
+.lp-nav-pill:hover{color:var(--lp-text);background:var(--lp-s);border-color:var(--lp-b)}
 .nav-cta-pill{padding:.36rem .84rem;border-radius:999px;background:var(--lp-accent);color:var(--lp-accent-ink);font-weight:700}
 .nav-cta-pill:hover{background:var(--lp-accent-strong)}
 .lp-locales{display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem}
-.lp-locales a{padding:.22rem .45rem;border:1px solid var(--lp-border);border-radius:8px;color:var(--lp-muted)}
+.lp-locales a{padding:.22rem .45rem;border:1px solid var(--lp-b);border-radius:8px;color:var(--lp-m)}
 .lp-locales a[aria-current="page"]{border-color:var(--lp-accent);color:var(--lp-text);font-weight:700}
 .lp-btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.82rem 1.32rem;border-radius:12px;font-weight:700;font-size:.94rem;border:1px solid transparent}
 .lp-btn-primary{background:var(--lp-accent);color:var(--lp-accent-ink)}
 .lp-btn-primary:hover{background:var(--lp-accent-strong)}
-.lp-btn-secondary{background:var(--lp-surface);color:var(--lp-text);border-color:var(--lp-border)}
+.lp-btn-secondary{background:var(--lp-s);color:var(--lp-text);border-color:var(--lp-b)}
 .lp-btn-secondary:hover{border-color:var(--lp-accent)}
 .lp-btn-sm{padding:.52rem .92rem;font-size:.85rem;border-radius:10px}
+.lp-btn-whatsapp{background:#0f766e;color:#ffffff;border-color:#14b8a6}
+.lp-btn-whatsapp:hover{background:#115e59;border-color:#2dd4bf;color:#ffffff}
+.lp-community-bar{margin-top:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}
+.lp-community-note{font-size:.82rem;color:var(--lp-m)}
 .lp-hero{padding-block:3.2rem 2.6rem}
 .lp-hero-grid{display:grid;grid-template-columns:1.12fr .98fr;gap:2rem;align-items:center;margin-bottom:1.8rem}
-.lp-hero-visual{margin:0;background:var(--lp-surface);border:1px solid var(--lp-border);border-radius:var(--lp-radius);overflow:hidden;box-shadow:0 16px 38px rgba(0,0,0,.28)}
+.lp-hero-visual{margin:0;background:var(--lp-s);border:1px solid var(--lp-b);border-radius:var(--lp-radius);overflow:hidden;box-shadow:0 16px 38px rgba(0,0,0,.28)}
 .lp-hero-visual-img,.lp-case-thumb{display:block;width:100%;height:auto;background:#0b1218}
-.lp-hero-visual-cap{padding:.6rem 1rem;font-size:.8rem;color:var(--lp-muted);border-top:1px solid var(--lp-border);display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.lp-hero-visual-cap{padding:.6rem 1rem;font-size:.8rem;color:var(--lp-m);border-top:1px solid var(--lp-b);display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
 .lp-hero-visual-cap a{color:var(--lp-accent);font-weight:700}
-.lp-case-thumb{border-radius:10px;border:1px solid var(--lp-border)}
+.lp-case-thumb{border-radius:10px;border:1px solid var(--lp-b)}
 @media (max-width:920px){.lp-hero-grid{grid-template-columns:1fr}}
-.lp-eyebrow{display:inline-flex;align-items:center;padding:.34rem .82rem;border-radius:999px;background:var(--lp-surface);border:1px solid var(--lp-border);color:var(--lp-accent);font-size:.82rem;font-weight:700;margin-bottom:1rem}
-.lp-h1{margin:0 0 1rem;font-family:${ECBYTS_BRAND_FONTS.display};font-size:clamp(1.68rem,2.9vw,2.28rem);line-height:1.15;letter-spacing:-.03em;max-width:26ch}
-.lp-lead{margin:0 0 1.45rem;font-size:clamp(1rem,1.45vw,1.1rem);line-height:1.58;color:var(--lp-muted);max-width:60ch}
+.lp-eyebrow{display:inline-flex;align-items:center;padding:.34rem .82rem;border-radius:999px;background:var(--lp-s);border:1px solid var(--lp-b);color:var(--lp-accent);font-size:.82rem;font-weight:700;margin-bottom:1rem}
+.lp-h1{margin:0 0 1rem;font-family:var(--lp-fd);font-size:clamp(1.68rem,2.9vw,2.28rem);line-height:1.15;letter-spacing:-.03em;max-width:26ch}
+.lp-lead{margin:0 0 1.45rem;font-size:clamp(1rem,1.45vw,1.1rem);line-height:1.58;color:var(--lp-m);max-width:60ch}
 .lp-cta-row{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center}
 .lp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
-.lp-fact{background:var(--lp-surface);border:1px solid var(--lp-border);border-radius:14px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.28rem}
-.lp-fact strong{display:block;font-family:${ECBYTS_BRAND_FONTS.display};font-size:1.08rem;line-height:1.2;color:var(--lp-accent)}
-.lp-fact span{font-size:.85rem;color:var(--lp-muted)}
-.lp-section{padding-block:3.2rem;border-top:1px solid var(--lp-border)}
+.lp-fact{background:var(--lp-s);border:1px solid var(--lp-b);border-radius:14px;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.28rem}
+.lp-fact strong{display:block;font-family:var(--lp-fd);font-size:1.08rem;line-height:1.2;color:var(--lp-accent)}
+.lp-fact span{font-size:.85rem;color:var(--lp-m)}
+.lp-section{padding-block:3.2rem;border-top:1px solid var(--lp-b)}
 .lp-kicker{font-size:.77rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--lp-sky);margin:0 0 .45rem}
-.lp-h2{margin:0 0 .65rem;font-family:${ECBYTS_BRAND_FONTS.display};font-size:clamp(1.42rem,2.7vw,2rem);line-height:1.2;letter-spacing:-.02em}
-.lp-section-lead{margin:0 0 1.75rem;color:var(--lp-muted);max-width:64ch}
+.lp-h2{margin:0 0 .65rem;font-family:var(--lp-fd);font-size:clamp(1.42rem,2.7vw,2rem);line-height:1.2;letter-spacing:-.02em}
+.lp-section-lead{margin:0 0 1.75rem;color:var(--lp-m);max-width:64ch}
 .lp-grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.95rem}
 .lp-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:1.15rem}
-.lp-card{background:var(--lp-surface);border:1px solid var(--lp-border);border-radius:var(--lp-radius);padding:1.25rem;display:flex;flex-direction:column;gap:.68rem}
+.lp-card{background:var(--lp-s);border:1px solid var(--lp-b);border-radius:var(--lp-radius);padding:1.25rem;display:flex;flex-direction:column;gap:.68rem}
 .lp-card-highlight{border-color:var(--lp-accent);box-shadow:0 0 0 1px var(--lp-accent)}
-.lp-badge{display:inline-flex;width:fit-content;padding:.22rem .6rem;border-radius:999px;font-size:.76rem;font-weight:700;background:var(--lp-surface-2);border:1px solid var(--lp-border);color:var(--lp-sky)}
-.lp-card h3{margin:0;font-family:${ECBYTS_BRAND_FONTS.display};font-size:1.08rem;line-height:1.28}
-.lp-card p{margin:0;color:var(--lp-muted);font-size:.91rem}
+.lp-badge{display:inline-flex;width:fit-content;padding:.22rem .6rem;border-radius:999px;font-size:.76rem;font-weight:700;background:var(--lp-surface-2);border:1px solid var(--lp-b);color:var(--lp-sky)}
+.lp-card h3{margin:0;font-family:var(--lp-fd);font-size:1.08rem;line-height:1.28}
+.lp-card p{margin:0;color:var(--lp-m);font-size:.91rem}
 .lp-list{margin:0;padding-inline-start:1.1rem;display:flex;flex-direction:column;gap:.36rem;font-size:.88rem;color:var(--lp-text)}
-.lp-proof-val{font-family:${ECBYTS_BRAND_FONTS.mono};font-size:.93rem;font-weight:800;color:var(--lp-accent)}
+.lp-proof-val{font-family:var(--lp-fm);font-size:.93rem;font-weight:800;color:var(--lp-accent)}
 .lp-case-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;padding:.65rem;border-radius:12px;background:var(--lp-surface-2);font-size:.81rem}
-.lp-case-metrics dt{color:var(--lp-muted);margin:0}
+.lp-case-metrics dt{color:var(--lp-m);margin:0}
 .lp-case-metrics dd{margin:.1rem 0 0;font-weight:800;font-variant-numeric:tabular-nums}
 .lp-case-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto;padding-top:.3rem}
-.lp-case-note{font-size:.78rem;color:var(--lp-muted);margin:1rem 0 0}
-.lp-price{font-family:${ECBYTS_BRAND_FONTS.display};font-size:1.85rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.lp-subhead{margin:.3rem 0 0;font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--lp-muted)}
-.lp-iso-box{background:var(--lp-iso-bg);border:1px solid var(--lp-border);border-inline-start:4px solid var(--lp-amber);border-radius:var(--lp-radius);padding:1.25rem 1.4rem;display:flex;flex-direction:column;gap:.7rem}
+.lp-case-note{font-size:.78rem;color:var(--lp-m);margin:1rem 0 0}
+.lp-price{font-family:var(--lp-fd);font-size:1.85rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lp-subhead{margin:.3rem 0 0;font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--lp-m)}
+.lp-iso-box{background:var(--lp-iso-bg);border:1px solid var(--lp-b);border-inline-start:4px solid var(--lp-amber);border-radius:var(--lp-radius);padding:1.25rem 1.4rem;display:flex;flex-direction:column;gap:.7rem}
 .lp-iso-title{font-size:1.15rem;margin:0}
-.lp-iso-body{margin:0;color:var(--lp-muted)}
+.lp-iso-body{margin:0;color:var(--lp-m)}
 .lp-lean-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1.1rem}
-.lp-lean-code{margin:0;padding:.9rem 1rem;border-radius:12px;background:#070d12;color:#d6f5ec;border:1px solid var(--lp-border);font-family:${ECBYTS_BRAND_FONTS.mono};font-size:.77rem;line-height:1.42;overflow-x:auto;white-space:pre}
-.lp-tools-bar{margin-top:1.2rem;padding:1rem 1.2rem;border-radius:var(--lp-radius);background:var(--lp-surface);border:1px solid var(--lp-accent);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.lp-lean-code{margin:0;padding:.9rem 1rem;border-radius:12px;background:#070d12;color:#d6f5ec;border:1px solid var(--lp-b);font-family:var(--lp-fm);font-size:.77rem;line-height:1.42;overflow-x:auto;white-space:pre}
+.lp-tools-bar{margin-top:1.2rem;padding:1rem 1.2rem;border-radius:var(--lp-radius);background:var(--lp-s);border:1px solid var(--lp-accent);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
 .lp-tools-bar p{margin:0;font-weight:600;font-size:.93rem;color:var(--lp-text)}
 .lp-tools-bar-actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .lp-pricing-more{margin:1.15rem 0 0}
 .lp-pricing-more a{color:var(--lp-sky);font-weight:700}
-.minimal-disclosure{background:var(--lp-surface);border:1px solid var(--lp-border);border-radius:var(--lp-radius);padding:1.15rem 1.35rem}
-.minimal-disclosure summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;font-family:${ECBYTS_BRAND_FONTS.display};font-size:1.02rem;font-weight:700;color:var(--lp-text)}
+.minimal-disclosure{background:var(--lp-s);border:1px solid var(--lp-b);border-radius:var(--lp-radius);padding:1.15rem 1.35rem}
+.minimal-disclosure summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:1rem;font-family:var(--lp-fd);font-size:1.02rem;font-weight:700;color:var(--lp-text)}
 .minimal-disclosure summary::-webkit-details-marker{display:none}
-.minimal-disclosure summary::after{content:"+";font-family:${ECBYTS_BRAND_FONTS.mono};font-size:1.15rem;color:var(--lp-accent)}
+.minimal-disclosure summary::after{content:"+";font-family:var(--lp-fm);font-size:1.15rem;color:var(--lp-accent)}
 .minimal-disclosure[open] summary::after{content:"−"}
-.minimal-disclosure-body{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--lp-border);display:flex;flex-direction:column;gap:1rem}
-.lp-footer{border-top:1px solid var(--lp-border);padding-block:2.4rem 2.6rem;background:var(--lp-surface)}
-.lp-footer-tagline{margin:0 0 1.2rem;max-width:62ch;color:var(--lp-muted)}
+.minimal-disclosure-body{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--lp-b);display:flex;flex-direction:column;gap:1rem}
+.lp-footer{border-top:1px solid var(--lp-b);padding-block:2.4rem 2.6rem;background:var(--lp-s)}
+.lp-footer-tagline{margin:0 0 1.2rem;max-width:62ch;color:var(--lp-m)}
 .lp-footer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.3rem}
-.lp-footer h3{margin:0 0 .55rem;font-family:${ECBYTS_BRAND_FONTS.display};font-size:.86rem;text-transform:uppercase;letter-spacing:.05em;color:var(--lp-muted)}
+.lp-footer h3{margin:0 0 .55rem;font-family:var(--lp-fd);font-size:.86rem;text-transform:uppercase;letter-spacing:.05em;color:var(--lp-m)}
 .lp-footer ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem;font-size:.88rem}
 .lp-footer a:hover{color:var(--lp-accent);text-decoration:underline}
-.lp-footer-meta{margin-top:1.75rem;padding-top:1rem;border-top:1px solid var(--lp-border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.7rem;font-size:.81rem;color:var(--lp-muted)}
+.lp-footer-meta{margin-top:1.75rem;padding-top:1rem;border-top:1px solid var(--lp-b);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.7rem;font-size:.81rem;color:var(--lp-m)}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 `).replace(/\n\s*/g, '').replace(/\s*([{};,])\s*/g, '$1').replace(/;\}/g, '}').trim();
 
@@ -2327,17 +2341,28 @@ function renderBrandSvg(): string {
 }
 
 function renderLocaleSwitcher(activeLocale: PublicLocale): string {
-  const quickLocales: readonly { readonly locale: PublicLocale; readonly label: string; readonly href: string }[] = [
-    { locale: 'pt-BR', label: 'PT', href: '/' },
-    { locale: 'en-US', label: 'EN', href: '/en-US/' },
-    { locale: 'es-ES', label: 'ES', href: '/es-ES/' },
-    { locale: 'ar-SA', label: 'AR', href: '/ar-SA/' },
+  const quickLocales: readonly {
+    readonly locale: PublicLocale;
+    readonly label: string;
+    readonly href: string;
+    readonly indexable: boolean;
+  }[] = [
+    { locale: 'pt-BR', label: 'PT', href: '/', indexable: true },
+    { locale: 'en-US', label: 'EN', href: '/en-US/', indexable: true },
+    { locale: 'es-ES', label: 'ES', href: '/es-ES/', indexable: true },
+    { locale: 'de-DE', label: 'DE', href: '/de-DE/', indexable: false },
+    { locale: 'fr-FR', label: 'FR', href: '/fr-FR/', indexable: false },
+    { locale: 'it-IT', label: 'IT', href: '/it-IT/', indexable: false },
+    { locale: 'ar-SA', label: 'AR', href: '/ar-SA/', indexable: true },
   ];
 
   return quickLocales
     .map((item) => {
       const current = item.locale === activeLocale ? ' aria-current="page"' : '';
-      return `<a href="${escapeHtml(item.href)}" hreflang="${escapeHtml(item.locale)}"${current}>${escapeHtml(item.label)}</a>`;
+      const langAttr = item.indexable
+        ? ` hreflang="${escapeHtml(item.locale)}"`
+        : ` lang="${escapeHtml(item.locale)}"`;
+      return `<a href="${escapeHtml(item.href)}"${langAttr}${current}>${escapeHtml(item.label)}</a>`;
     })
     .join('');
 }
@@ -2455,6 +2480,22 @@ export function renderLandingPageHtml(options?: RenderLandingPageOptions): strin
     })
     .join('');
 
+  const whatsappGroupLabel =
+    model.localeFamily === 'en'
+      ? 'WhatsApp Group'
+      : model.localeFamily === 'es'
+        ? 'Grupo en WhatsApp'
+        : model.localeFamily === 'ar'
+          ? 'مجموعة واتساب'
+          : 'Grupo no WhatsApp';
+  const whatsappGroupHeroNote =
+    model.localeFamily === 'en'
+      ? 'Open user community for Q&A and updates.'
+      : model.localeFamily === 'es'
+        ? 'Comunidad abierta de usuarios y novedades.'
+        : model.localeFamily === 'ar'
+          ? 'مجتمع مفتوح لمستخدمي المنصة.'
+          : 'Comunidade aberta de dúvidas e novidades.';
   const footerLibraryLabel = model.localeFamily === 'en' ? 'Library' : copy.navLibrary;
   const footerShortcutsHtml = [
     `<div><h3>${escapeHtml(copy.footerGroupShortcuts)}</h3><ul>`,
@@ -2466,6 +2507,7 @@ export function renderLandingPageHtml(options?: RenderLandingPageOptions): strin
     `<li><a href="/app?view=reports">${escapeHtml(copy.navReports)}</a></li>`,
     `<li><a href="/app?view=marketplace">${escapeHtml(copy.navMarketplace)}</a></li>`,
     `<li><a href="/prize">${escapeHtml(copy.navPrize)}</a></li>`,
+    `<li><a href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer" data-ecbyts-action="footer-whatsapp-group-link">${escapeHtml(whatsappGroupLabel)}</a></li>`,
     `</ul></div>`,
   ].join('');
 
@@ -2607,9 +2649,12 @@ export function renderLandingPageHtml(options?: RenderLandingPageOptions): strin
     `            <h1 id="hero-title" class="lp-h1">${escapeHtml(model.hero.headline)}</h1>`,
     `            <p class="lp-lead">${escapeHtml(model.hero.subheadline)}</p>`,
     '            <div class="lp-cta-row">',
-    `              <a class="lp-btn lp-btn-primary" data-ecbyts-action="open-conama-tool" href="${escapeHtml(withUtm(model.hero.primaryCta.href))}">${escapeHtml(model.hero.primaryCta.label)}</a>`,
-    `              <a class="lp-btn lp-btn-secondary" data-ecbyts-action="open-studio" href="${escapeHtml(withUtm(model.hero.secondaryCta.href))}">${escapeHtml(model.hero.secondaryCta.label)}</a>`,
-    `              <a class="lp-btn lp-btn-secondary" data-ecbyts-action="create-free-account" href="${escapeHtml(withUtm(model.hero.registerCta.href))}">${escapeHtml(model.hero.registerCta.label)}</a>`,
+    `              <a class="lp-btn lp-btn-primary" data-ecbyts-action="open-studio" href="${escapeHtml(withUtm(model.hero.primaryCta.href))}">${escapeHtml(model.hero.primaryCta.label)}</a>`,
+    `              <a class="lp-btn lp-btn-secondary" data-ecbyts-action="open-conama-tool" href="${escapeHtml(withUtm(model.hero.secondaryCta.href))}">${escapeHtml(model.hero.secondaryCta.label)}</a>`,
+    '            </div>',
+    '            <div class="lp-community-bar" data-ecbyts-community="whatsapp-group-hero">',
+    `              <a class="lp-btn lp-btn-whatsapp lp-btn-sm" data-ecbyts-action="open-whatsapp-community-group" href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(whatsappGroupLabel)}</a>`,
+    `              <span class="lp-community-note">${escapeHtml(whatsappGroupHeroNote)}</span>`,
     '            </div>',
     '          </div>',
     '          <figure class="lp-hero-visual" data-ecbyts-hero-visual="3d-twin-proof">',
@@ -2635,6 +2680,7 @@ export function renderLandingPageHtml(options?: RenderLandingPageOptions): strin
     '          <div class="lp-tools-bar-actions">',
     `            <a class="lp-btn lp-btn-primary lp-btn-sm" href="${escapeHtml(withUtm('/ferramentas/conama-420-cetesb'))}">${escapeHtml(copy.freeToolsConamaLabel)}</a>`,
     `            <a class="lp-btn lp-btn-secondary lp-btn-sm" href="${escapeHtml(withUtm('/ferramentas/inventario-gee-iso-14064'))}">${escapeHtml(copy.freeToolsGeeLabel)}</a>`,
+    `            <a class="lp-btn lp-btn-secondary lp-btn-sm" href="${escapeHtml(withUtm('/ferramentas/verificador-lean4'))}">${escapeHtml(copy.freeToolsLeanLabel)}</a>`,
     '          </div>',
     '        </div>',
     '      </div>',
@@ -2706,7 +2752,7 @@ export function renderLandingPageHtml(options?: RenderLandingPageOptions): strin
     '  </main>',
     '  <footer class="lp-footer">',
     '    <div class="lp-wrap">',
-    `      <p class="lp-footer-tagline">${escapeHtml(copy.footerTagline)}</p>`,
+    `      <p class="lp-footer-tagline" data-ecbyts-community="whatsapp-group-footer">${escapeHtml(copy.footerTagline)} <a class="lp-btn lp-btn-whatsapp lp-btn-sm" href="${escapeHtml(ECBYTS_WHATSAPP_COMMUNITY_GROUP_URL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(whatsappGroupLabel)}</a></p>`,
     `      <div class="lp-footer-grid">${footerShortcutsHtml}${footerColumnsHtml}</div>`,
     '      <div class="lp-footer-meta">',
     `        <span>${

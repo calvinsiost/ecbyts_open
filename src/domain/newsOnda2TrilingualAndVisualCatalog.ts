@@ -1293,6 +1293,15 @@ export const NEWS_ONDA2_ADVERSARIAL_LEDGERS: Readonly<Record<string, NewsArticle
         scopeBoundaryAndRebuttal: 'Não: o preço avulso do selo é fixo (R$ 25,00/projeto após os 20 grátis no Free; ilimitado no Pro) e a métrica de complexidade estrutural em Lean 4 desconta em dobro bits de resíduo e sobras não estruturais.',
         verdict: 'verified',
       },
+      {
+        claimId: 'raci-05',
+        claimExcerpt: 'A conta gratuita inclui 20 selos públicos grátis, o Plano Pro/Enterprise inclui selos ilimitados, e o avulso opcional no Free tem preço fixo de R$ 25,00 por projeto publicado, enquanto a complexidade estrutural útil em Lean 4 atua como indicador técnico de qualidade limpa e critério de rateio em /prize.',
+        evidenceKind: 'measured_repo_artifact',
+        sourceRef: 'DEC-58 + src/domain/plansAndCreditsLedger.ts + src/domain/raciAndRtDecisionGovernanceEngine.ts + formal/EcbytsTwinConservation.lean + src/domain/blindPrizePoolMonetizationEngine.ts',
+        adversarialChallenge: 'Os 20 selos públicos gratuitos ou o avulso fixo de R$ 25,00 conferem acreditação de terceira parte, ou o rateio por complexidade estrutural em Lean 4 pode ser manipulado inflando ruído no modelo?',
+        scopeBoundaryAndRebuttal: 'Não: a cota gratuita (20 selos públicos grátis no Free), os selos ilimitados no Pro/Enterprise e o avulso fixo de R$ 25,00 cobrem exclusivamente Autodeclaração Ambiental de 1ª parte (ABNT NBR ISO 14021) sem substituir ART/TRT/RRT nem acreditação externa; no rateio em /prize, a complexidade estrutural útil em Lean 4 desconta em dobro bits de resíduo sob julgamento humano cego final do RT.',
+        verdict: 'verified',
+      },
     ]),
 
     'gemeo-3d-mapa-de-riscos-sst': makeAudit('gemeo-3d-mapa-de-riscos-sst', [

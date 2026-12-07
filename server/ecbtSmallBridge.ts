@@ -172,27 +172,60 @@ export function resolveSafeLocalLlmBaseUrl(
   return { ok: true, baseUrl: parsed.origin, isLoopback: false };
 }
 
-function extractClientRateKey(request: Request): string {
+/**
+ * Fail-closed client rate-limit key extraction aligned with `server/app.ts:extractTrustedClientIp`.
+ * Never trusts client-spoofable proxy headers (`CF-Connecting-IP`, `X-Forwarded-For`, `X-Real-IP`)
+ * unless an explicit trusted-proxy flag (`ECBYTS_TRUST_PROXY=1`/`true`, `ECBYTS_TRUST_CF_PROXY=1`)
+ * or Vercel Serverless edge runtime (`VERCEL=1`) is active.
+ */
+export function extractClientRateKey(
+  request: Request,
+  env?: Record<string, string | undefined>,
+): string {
+  const sourceEnv: Record<string, string | undefined> =
+    env !== undefined ? env : (process.env as Record<string, string | undefined>);
+
+  const isVercel = sourceEnv['VERCEL'] === '1';
+  const trustProxy =
+    sourceEnv['ECBYTS_TRUST_PROXY'] === '1' ||
+    sourceEnv['ECBYTS_TRUST_PROXY'] === 'true' ||
+    sourceEnv['ECBYTS_TRUST_CF_PROXY'] === '1';
+
+  if (trustProxy) {
+    const cfIp = request.headers.get('cf-connecting-ip')?.trim() ?? '';
+    if (TRUSTED_IP_LITERAL_RE.test(cfIp)) {
+      return cfIp;
+    }
+  }
+
+  if (isVercel) {
+    const vercelRealIp = request.headers.get('x-real-ip')?.trim() ?? '';
+    if (TRUSTED_IP_LITERAL_RE.test(vercelRealIp)) {
+      return vercelRealIp;
+    }
+  }
+
+  if (trustProxy || isVercel) {
+    const forwarded = request.headers.get('x-forwarded-for');
+    if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
+      const first = forwarded.split(',')[0]?.trim() ?? '';
+      if (TRUSTED_IP_LITERAL_RE.test(first)) {
+        return first;
+      }
+    }
+    const realIp = request.headers.get('x-real-ip')?.trim() ?? '';
+    if (TRUSTED_IP_LITERAL_RE.test(realIp)) {
+      return realIp;
+    }
+  }
+
+  // Socket IP injected strictly by server/index.ts after stripping client headers.
   const socketIp = request.headers.get('x-ecbyts-socket-ip')?.trim() ?? '';
   if (TRUSTED_IP_LITERAL_RE.test(socketIp)) {
     return socketIp;
   }
-  const cfIp = request.headers.get('cf-connecting-ip')?.trim() ?? '';
-  if (TRUSTED_IP_LITERAL_RE.test(cfIp)) {
-    return cfIp;
-  }
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (typeof forwarded === 'string' && forwarded.trim().length > 0) {
-    const first = forwarded.split(',')[0]?.trim() ?? '';
-    if (TRUSTED_IP_LITERAL_RE.test(first)) {
-      return first;
-    }
-  }
-  const realIp = request.headers.get('x-real-ip')?.trim() ?? '';
-  if (TRUSTED_IP_LITERAL_RE.test(realIp)) {
-    return realIp;
-  }
-  return 'loopback-local';
+
+  return 'local-unknown';
 }
 
 function checkAndRecordChatRateLimit(clientKey: string, nowMs: number): {
@@ -390,7 +423,7 @@ export async function handleEcbtSmallChatRequest(
     );
   }
 
-  const clientKey = extractClientRateKey(request);
+  const clientKey = extractClientRateKey(request, env);
   const rate = checkAndRecordChatRateLimit(clientKey, Date.now());
   if (!rate.allowed) {
     return buildJsonResponse(

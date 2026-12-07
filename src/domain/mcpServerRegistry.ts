@@ -2,11 +2,14 @@
 
 import type {
   AnalyticalObservation,
+  EntityDataOrigin,
   GhgActivityInput,
   LcaStageInput,
   LicenseConditionItem,
   LicensePhase,
   RegulatoryMatrix,
+  SnapshotEpistemicClass,
+  SpatialPoint3D,
   TwinElement,
   TwinProjectSnapshot,
   VerticalDomainId,
@@ -19,8 +22,16 @@ import {
   computeGhgInventory,
   computeLcaScreening,
   computeTwinScores,
+  convertConcentrationUnitSafe,
+  interpolateIdw3D,
 } from './environmentalCalc.ts';
 import type { TwinScoreOptions } from './environmentalCalc.ts';
+import {
+  GeostatisticsError,
+  fitVariogramParameters,
+  solveOrdinaryKriging3D,
+} from './geostatisticsKriging3D.ts';
+import type { GeostatisticalSample3D } from './geostatisticsKriging3D.ts';
 import {
   GUIDED_TOURS_MANIFEST,
   filterToursByAudienceOrVertical,
@@ -60,8 +71,13 @@ import type {
 import {
   NORMATIVE_CATALOG_EDITION,
   NORMATIVE_CRITERIA,
+  canonicalizeSubstanceKey,
+  evaluateNormativeGroupSums,
   evaluateObservations,
+  getNormativeCriterion,
+  resolveNormativeSubstanceKey,
 } from './normativeCatalog.ts';
+import type { NormativeJurisdictionId } from './normativeCatalog.ts';
 import { optimizeSamplingMeshExact } from './optimalSamplingMesh.ts';
 import type {
   CandidateBoreholeSite,
@@ -109,12 +125,24 @@ import {
   solveDomenico3D,
 } from './solversHydrogeology.ts';
 import type { DarcyFlowInput, Domenico3DInput } from './solversHydrogeology.ts';
+import {
+  VoxelPlumeError,
+  buildVoxelGridCells,
+  computeGacCubageAndMass,
+  computePlumeSpatialMoments,
+} from './voxelPlumeCubage.ts';
+import type { VoxelMediumParams } from './voxelPlumeCubage.ts';
 
 // ---------------------------------------------------------------------------
 // 1. Protocol Constants, Privilege Scopes & Error Codes
 // ---------------------------------------------------------------------------
 
 export const MCP_PROTOCOL_VERSION = '2025-03-26' as const;
+export const MCP_SUPPORTED_PROTOCOL_VERSIONS = Object.freeze([
+  '2025-06-18',
+  '2025-03-26',
+] as const);
+export type McpSupportedProtocolVersion = (typeof MCP_SUPPORTED_PROTOCOL_VERSIONS)[number];
 export const MCP_SERVER_NAME = 'ecbyts-zero-mcp' as const;
 export const MCP_SERVER_VERSION = '1.0.0' as const;
 
@@ -166,6 +194,34 @@ const VALID_REGULATORY_MATRICES: readonly RegulatoryMatrix[] = [
 ];
 
 const VALID_MATRIX_SET: ReadonlySet<string> = new Set(VALID_REGULATORY_MATRICES);
+
+const VALID_OBSERVATION_DATA_ORIGINS: readonly EntityDataOrigin[] = [
+  'field_measured',
+  'lab_edd_merkle',
+  'synthetic_demo',
+  'unverified_legacy',
+];
+const VALID_OBSERVATION_DATA_ORIGIN_SET: ReadonlySet<string> = new Set(
+  VALID_OBSERVATION_DATA_ORIGINS,
+);
+
+const VALID_ENTITY_DATA_ORIGINS: readonly EntityDataOrigin[] = [
+  'synthetic_demo',
+  'blueprint_scaffold',
+  'field_measured',
+  'lab_edd_merkle',
+  'unverified_legacy',
+];
+const VALID_ENTITY_DATA_ORIGIN_SET: ReadonlySet<string> = new Set(VALID_ENTITY_DATA_ORIGINS);
+
+const VALID_SNAPSHOT_EPISTEMIC_CLASSES: readonly SnapshotEpistemicClass[] = [
+  'SANDBOX_DEMO',
+  'REAL_PROJECT_DRAFT',
+  'CUSTODY_CANDIDATE',
+];
+const VALID_SNAPSHOT_EPISTEMIC_CLASS_SET: ReadonlySet<string> = new Set(
+  VALID_SNAPSHOT_EPISTEMIC_CLASSES,
+);
 
 const VALID_LICENSE_PHASES: readonly LicensePhase[] = ['LP', 'LI', 'LO'];
 const VALID_LICENSE_PHASE_SET: ReadonlySet<string> = new Set(VALID_LICENSE_PHASES);
@@ -336,6 +392,7 @@ export interface EcbytsMcpServerOptions {
 
 export interface EcbytsMcpServerInstance {
   readonly protocolVersion: typeof MCP_PROTOCOL_VERSION;
+  readonly supportedProtocolVersions: typeof MCP_SUPPORTED_PROTOCOL_VERSIONS;
   readonly serverInfo: {
     readonly name: typeof MCP_SERVER_NAME;
     readonly version: typeof MCP_SERVER_VERSION;
@@ -602,10 +659,7 @@ function parseByteArrayInput(raw: unknown, field: string): Uint8Array {
 
 function cloneSnapshot(snapshot: TwinProjectSnapshot): TwinProjectSnapshot {
   const elements: TwinElement[] = snapshot.elements.map((el) => ({
-    id: el.id,
-    partitionId: el.partitionId,
-    family: el.family,
-    label: el.label,
+    ...el,
     position: { x: el.position.x, y: el.position.y, z: el.position.z },
     dimensions: {
       width: el.dimensions.width,
@@ -616,60 +670,34 @@ function cloneSnapshot(snapshot: TwinProjectSnapshot): TwinProjectSnapshot {
   }));
 
   const observations: AnalyticalObservation[] = snapshot.observations.map((obs) => ({
-    id: obs.id,
-    elementId: obs.elementId,
-    campaignCode: obs.campaignCode,
-    sampledAtIso: obs.sampledAtIso,
-    substanceKey: obs.substanceKey,
-    matrix: obs.matrix,
-    concentration: obs.concentration,
-    unit: obs.unit,
-    ...(obs.belowDetectionLimit !== undefined
-      ? { belowDetectionLimit: obs.belowDetectionLimit }
-      : {}),
+    ...obs,
   }));
 
   const conditions: LicenseConditionItem[] = snapshot.conditions.map((cond) => ({
-    id: cond.id,
-    code: cond.code,
-    phase: cond.phase,
-    description: cond.description,
-    dueAtIso: cond.dueAtIso,
-    completedRatio: cond.completedRatio,
-    ...(cond.evidenceHash !== undefined ? { evidenceHash: cond.evidenceHash } : {}),
-    gravity: cond.gravity,
-    urgency: cond.urgency,
-    tendency: cond.tendency,
+    ...cond,
   }));
 
   const ghgInputs: GhgActivityInput[] = snapshot.ghgInputs.map((item) => ({
-    id: item.id,
-    scope: item.scope,
-    category: item.category,
-    quantity: item.quantity,
-    unit: item.unit,
-    emissionFactorKgCo2ePerUnit: item.emissionFactorKgCo2ePerUnit,
+    ...item,
   }));
 
   const lcaInputs: LcaStageInput[] = snapshot.lcaInputs.map((stage) => ({
-    stageName: stage.stageName,
-    massKg: stage.massKg,
-    gwpKgCo2ePerKg: stage.gwpKgCo2ePerKg,
-    waterLitersPerKg: stage.waterLitersPerKg,
-    energyMjPerKg: stage.energyMjPerKg,
+    ...stage,
   }));
 
   return {
-    projectId: snapshot.projectId,
-    title: snapshot.title,
-    vertical: snapshot.vertical,
-    crsEpsg: snapshot.crsEpsg,
-    updatedAtIso: snapshot.updatedAtIso,
+    ...snapshot,
     elements,
     observations,
     conditions,
     ghgInputs,
     lcaInputs,
+    ...(snapshot.activeCartridges !== undefined
+      ? { activeCartridges: snapshot.activeCartridges.map((c) => ({ ...c })) }
+      : {}),
+    ...(snapshot.geodeticOrigin !== undefined
+      ? { geodeticOrigin: { ...snapshot.geodeticOrigin } }
+      : {}),
   };
 }
 
@@ -688,6 +716,40 @@ function parseObservationUnit(raw: unknown, field: string): 'ug/L' | 'mg/kg' {
     throw new McpToolParamsError(`Field "${field}" must be "ug/L" or "mg/kg".`, field);
   }
   return raw;
+}
+
+function parseOptionalDataOrigin(
+  raw: unknown,
+  field: string,
+  allowedSet: ReadonlySet<string> = VALID_ENTITY_DATA_ORIGIN_SET,
+  allowedList: readonly EntityDataOrigin[] = VALID_ENTITY_DATA_ORIGINS,
+): EntityDataOrigin | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== 'string' || !allowedSet.has(raw)) {
+    throw new McpToolParamsError(
+      `Field "${field}" must be one of: ${allowedList.join(', ')}.`,
+      field,
+    );
+  }
+  return raw as EntityDataOrigin;
+}
+
+function parseOptionalEpistemicClass(
+  raw: unknown,
+  field: string,
+): SnapshotEpistemicClass | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== 'string' || !VALID_SNAPSHOT_EPISTEMIC_CLASS_SET.has(raw)) {
+    throw new McpToolParamsError(
+      `Field "${field}" must be one of: ${VALID_SNAPSHOT_EPISTEMIC_CLASSES.join(', ')}.`,
+      field,
+    );
+  }
+  return raw as SnapshotEpistemicClass;
 }
 
 function parseObservationsArray(
@@ -723,6 +785,7 @@ function parseObservationsArray(
         'INVALID_CONCENTRATION',
       );
     }
+    const dataOrigin = parseOptionalDataOrigin(entry['dataOrigin'], `${field}[${idx}].dataOrigin`);
 
     return {
       id: readOptionalString(entry, 'id') ?? `obs-input-${idx + 1}`,
@@ -734,6 +797,7 @@ function parseObservationsArray(
       concentration,
       unit,
       ...(belowDetectionLimit !== undefined ? { belowDetectionLimit } : {}),
+      ...(dataOrigin !== undefined ? { dataOrigin } : {}),
     };
   });
 }
@@ -766,6 +830,7 @@ function parseConditionsArray(
       );
     }
     const evidenceHash = readOptionalString(entry, 'evidenceHash');
+    const dataOrigin = parseOptionalDataOrigin(entry['dataOrigin'], `${field}[${idx}].dataOrigin`);
     return {
       id: readRequiredString(entry, 'id'),
       code: readRequiredString(entry, 'code'),
@@ -777,6 +842,7 @@ function parseConditionsArray(
       gravity: parseGutRating(entry['gravity'], `${field}[${idx}].gravity`),
       urgency: parseGutRating(entry['urgency'], `${field}[${idx}].urgency`),
       tendency: parseGutRating(entry['tendency'], `${field}[${idx}].tendency`),
+      ...(dataOrigin !== undefined ? { dataOrigin } : {}),
     };
   });
 }
@@ -815,6 +881,7 @@ function parseGhgInputsArray(
       }
       biogenicKgCo2PerUnit = biogenicRaw;
     }
+    const dataOrigin = parseOptionalDataOrigin(entry['dataOrigin'], `${field}[${idx}].dataOrigin`);
     return {
       id: readOptionalString(entry, 'id') ?? `ghg-input-${idx + 1}`,
       scope: scopeRaw,
@@ -824,6 +891,7 @@ function parseGhgInputsArray(
       emissionFactorKgCo2ePerUnit: readRequiredFiniteNumber(entry, 'emissionFactorKgCo2ePerUnit'),
       ...(scope2Method !== undefined ? { scope2Method } : {}),
       ...(biogenicKgCo2PerUnit !== undefined ? { biogenicKgCo2PerUnit } : {}),
+      ...(dataOrigin !== undefined ? { dataOrigin } : {}),
     };
   });
 }
@@ -836,12 +904,14 @@ function parseLcaStagesArray(
     if (!isPlainRecord(entry)) {
       throw new McpToolParamsError(`${field}[${idx}] must be an object.`, field);
     }
+    const dataOrigin = parseOptionalDataOrigin(entry['dataOrigin'], `${field}[${idx}].dataOrigin`);
     return {
       stageName: readRequiredString(entry, 'stageName'),
       massKg: readRequiredFiniteNumber(entry, 'massKg'),
       gwpKgCo2ePerKg: readRequiredFiniteNumber(entry, 'gwpKgCo2ePerKg'),
       waterLitersPerKg: readRequiredFiniteNumber(entry, 'waterLitersPerKg'),
       energyMjPerKg: readRequiredFiniteNumber(entry, 'energyMjPerKg'),
+      ...(dataOrigin !== undefined ? { dataOrigin } : {}),
     };
   });
 }
@@ -885,6 +955,10 @@ function resolveSnapshotFromArgs(
           }
         }
       }
+      const dataOrigin = parseOptionalDataOrigin(
+        el['dataOrigin'],
+        `snapshot.elements[${idx}].dataOrigin`,
+      );
       return {
         id: readRequiredString(el, 'id'),
         partitionId: readRequiredString(el, 'partitionId'),
@@ -901,6 +975,7 @@ function resolveSnapshotFromArgs(
           height: readRequiredFiniteNumber(dimRaw, 'height'),
         },
         attributes: attrs,
+        ...(dataOrigin !== undefined ? { dataOrigin } : {}),
       };
     });
 
@@ -918,6 +993,10 @@ function resolveSnapshotFromArgs(
     const lcaInputs = Array.isArray(rawSnapshot['lcaInputs'])
       ? parseLcaStagesArray(rawSnapshot['lcaInputs'], 'snapshot.lcaInputs')
       : [];
+    const epistemicClass = parseOptionalEpistemicClass(
+      rawSnapshot['epistemicClass'],
+      'snapshot.epistemicClass',
+    );
 
     return {
       projectId: readRequiredString(rawSnapshot, 'projectId'),
@@ -925,6 +1004,7 @@ function resolveSnapshotFromArgs(
       vertical: verticalRaw as VerticalDomainId,
       crsEpsg: readRequiredFiniteNumber(rawSnapshot, 'crsEpsg'),
       updatedAtIso: readOptionalString(rawSnapshot, 'updatedAtIso') ?? context.nowIso,
+      ...(epistemicClass !== undefined ? { epistemicClass } : {}),
       elements,
       observations,
       conditions,
@@ -967,8 +1047,569 @@ function summarizeSnapshotPreset(snapshot: TwinProjectSnapshot): Readonly<Record
   };
 }
 
+function readBoundedInteger(
+  obj: Readonly<Record<string, unknown>>,
+  field: string,
+  min: number,
+  max: number,
+  defaultValue: number,
+): number {
+  const raw = obj[field];
+  if (raw === undefined || raw === null) {
+    return defaultValue;
+  }
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < min || raw > max) {
+    throw new McpToolParamsError(
+      `Field "${field}" must be an integer between ${min} and ${max}.`,
+      field,
+    );
+  }
+  return raw;
+}
+
+function extractUniqueCampaignCodes(snapshot: TwinProjectSnapshot): readonly string[] {
+  const codes = new Set<string>();
+  for (const obs of snapshot.observations) {
+    const code = obs.campaignCode.trim();
+    if (code.length > 0) {
+      codes.add(code);
+    }
+  }
+  return Array.from(codes).sort();
+}
+
+function resolveModelSnapshotById(
+  args: Readonly<Record<string, unknown>>,
+  context: McpToolExecutionContext,
+): TwinProjectSnapshot {
+  const modelId = readOptionalString(args, 'modelId') ?? readOptionalString(args, 'projectId');
+  if (modelId === undefined) {
+    throw new McpToolParamsError(
+      'Provide a non-empty "modelId" (or alias "projectId") to identify an accessible digital twin model.',
+      'modelId',
+      'MISSING_REQUIRED_ARGUMENT',
+    );
+  }
+  const match = context.listSnapshots().find((snap) => snap.projectId === modelId);
+  if (match === undefined) {
+    throw new McpToolParamsError(
+      `UNKNOWN_PROJECT_ID: Digital twin model "${modelId}" is not accessible in the caller tenant workspace.`,
+      'modelId',
+      'UNKNOWN_PROJECT_ID',
+    );
+  }
+  return match;
+}
+
+function matchesSubstanceQuery(observationKey: string, query: string): boolean {
+  const obsTrim = observationKey.trim().toLowerCase();
+  const queryTrim = query.trim().toLowerCase();
+  if (obsTrim === queryTrim) {
+    return true;
+  }
+  const resolvedObs = resolveNormativeSubstanceKey(observationKey);
+  const resolvedQuery = resolveNormativeSubstanceKey(query);
+  if (resolvedObs !== null && resolvedQuery !== null && resolvedObs === resolvedQuery) {
+    return true;
+  }
+  return canonicalizeSubstanceKey(observationKey) === canonicalizeSubstanceKey(query);
+}
+
+interface LocatedCohortSample {
+  readonly observationId: string;
+  readonly elementId: string;
+  readonly label: string;
+  readonly point: SpatialPoint3D;
+  readonly value: number;
+  readonly rawConcentration: number;
+  readonly rawUnit: string;
+  readonly belowDetectionLimit: boolean;
+  readonly sampledAtIso: string;
+}
+
+interface HomogeneousLocatedCohort {
+  readonly canonicalSubstanceKey: string;
+  readonly resolvedMatrix: RegulatoryMatrix | null;
+  readonly resolvedCampaignCode: string | null;
+  readonly canonicalUnit: 'ug/L' | 'mg/kg' | null;
+  readonly samples: readonly LocatedCohortSample[];
+  readonly censoredSampleCount: number;
+  readonly skippedUnitErrorCount: number;
+}
+
+function collectHomogeneousLocatedCohort(
+  snapshot: TwinProjectSnapshot,
+  rawSubstanceKey: string,
+  requestedMatrix?: RegulatoryMatrix,
+  requestedCampaignCode?: string,
+): HomogeneousLocatedCohort {
+  const canonicalSubstanceKey =
+    resolveNormativeSubstanceKey(rawSubstanceKey) ?? canonicalizeSubstanceKey(rawSubstanceKey);
+  const elementById = new Map<string, TwinElement>();
+  for (const el of snapshot.elements) {
+    elementById.set(el.id, el);
+  }
+
+  const locatedMatches: Array<{ readonly obs: AnalyticalObservation; readonly el: TwinElement }> = [];
+  for (const obs of snapshot.observations) {
+    if (!matchesSubstanceQuery(obs.substanceKey, rawSubstanceKey)) {
+      continue;
+    }
+    if (!Number.isFinite(obs.concentration) || obs.concentration < 0) {
+      continue;
+    }
+    if (requestedMatrix !== undefined && obs.matrix !== requestedMatrix) {
+      continue;
+    }
+    if (requestedCampaignCode !== undefined && obs.campaignCode !== requestedCampaignCode) {
+      continue;
+    }
+    const el = elementById.get(obs.elementId);
+    if (
+      el === undefined ||
+      !Number.isFinite(el.position.x) ||
+      !Number.isFinite(el.position.y) ||
+      !Number.isFinite(el.position.z)
+    ) {
+      continue;
+    }
+    locatedMatches.push({ obs, el });
+  }
+
+  if (locatedMatches.length === 0) {
+    return {
+      canonicalSubstanceKey,
+      resolvedMatrix: requestedMatrix ?? null,
+      resolvedCampaignCode: requestedCampaignCode ?? null,
+      canonicalUnit:
+        requestedMatrix === undefined
+          ? null
+          : requestedMatrix === 'groundwater'
+            ? 'ug/L'
+            : 'mg/kg',
+      samples: [],
+      censoredSampleCount: 0,
+      skippedUnitErrorCount: 0,
+    };
+  }
+
+  // Enforce strict matrix homogeneity (never mix groundwater ug/L with soil mg/kg)
+  let resolvedMatrix: RegulatoryMatrix;
+  if (requestedMatrix !== undefined) {
+    resolvedMatrix = requestedMatrix;
+  } else {
+    const matrixCounts = new Map<RegulatoryMatrix, number>();
+    for (const item of locatedMatches) {
+      matrixCounts.set(item.obs.matrix, (matrixCounts.get(item.obs.matrix) ?? 0) + 1);
+    }
+    const sortedMatrices = Array.from(matrixCounts.entries()).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      if (a[0] === 'groundwater') return -1;
+      if (b[0] === 'groundwater') return 1;
+      return a[0].localeCompare(b[0]);
+    });
+    resolvedMatrix = sortedMatrices[0]![0];
+  }
+
+  const matrixScoped = locatedMatches.filter((item) => item.obs.matrix === resolvedMatrix);
+
+  // Enforce strict temporal campaign homogeneity (never mix different monitoring campaigns)
+  let resolvedCampaignCode: string;
+  if (requestedCampaignCode !== undefined) {
+    resolvedCampaignCode = requestedCampaignCode;
+  } else {
+    const campaignLatestTs = new Map<string, string>();
+    for (const item of matrixScoped) {
+      const code = item.obs.campaignCode;
+      const prev = campaignLatestTs.get(code);
+      if (prev === undefined || item.obs.sampledAtIso > prev) {
+        campaignLatestTs.set(code, item.obs.sampledAtIso);
+      }
+    }
+    const sortedCampaigns = Array.from(campaignLatestTs.entries()).sort((a, b) => {
+      if (b[1] !== a[1]) return b[1].localeCompare(a[1]);
+      return b[0].localeCompare(a[0]);
+    });
+    resolvedCampaignCode = sortedCampaigns[0]![0];
+  }
+
+  const campaignScoped = matrixScoped.filter(
+    (item) => item.obs.campaignCode === resolvedCampaignCode,
+  );
+  const canonicalUnit: 'ug/L' | 'mg/kg' = resolvedMatrix === 'groundwater' ? 'ug/L' : 'mg/kg';
+
+  const samples: LocatedCohortSample[] = [];
+  let censoredSampleCount = 0;
+  let skippedUnitErrorCount = 0;
+
+  for (const { obs, el } of campaignScoped) {
+    const conv = convertConcentrationUnitSafe(obs.concentration, obs.unit, canonicalUnit);
+    if (!conv.ok) {
+      skippedUnitErrorCount += 1;
+      continue;
+    }
+    const isBdl = obs.belowDetectionLimit === true;
+    if (isBdl) {
+      censoredSampleCount += 1;
+    }
+    samples.push({
+      observationId: obs.id,
+      elementId: el.id,
+      label: el.label,
+      point: { x: el.position.x, y: el.position.y, z: el.position.z },
+      value: conv.value,
+      rawConcentration: obs.concentration,
+      rawUnit: obs.unit,
+      belowDetectionLimit: isBdl,
+      sampledAtIso: obs.sampledAtIso,
+    });
+  }
+
+  return {
+    canonicalSubstanceKey,
+    resolvedMatrix,
+    resolvedCampaignCode,
+    canonicalUnit,
+    samples,
+    censoredSampleCount,
+    skippedUnitErrorCount,
+  };
+}
+
+const VALID_HYBRID_ROUTING_CATEGORIES = [
+  'hydrogeology',
+  'hydrology',
+  'geotech_air_noise_thermal',
+  'geostatistics_cubage',
+  'risk_ohs_reactive',
+  'inventory_lca',
+  'regulatory_compliance',
+  'custody_formal_verification',
+] as const;
+
+type HybridRoutingDomainCategory = (typeof VALID_HYBRID_ROUTING_CATEGORIES)[number];
+
+interface HybridSolverRouteRule {
+  readonly domainCategory: HybridRoutingDomainCategory;
+  readonly keywords: readonly string[];
+  readonly mcpTools: readonly string[];
+  readonly solverModules: readonly string[];
+  readonly primaryExportNames: readonly string[];
+}
+
+const HYBRID_SOLVER_ROUTING_TABLE: readonly HybridSolverRouteRule[] = Object.freeze([
+  Object.freeze({
+    domainCategory: 'hydrogeology',
+    keywords: [
+      'darcy',
+      'domenico',
+      'theis',
+      'thiem',
+      'ogata',
+      'aquifer',
+      'aquifero',
+      'hidrogeolog',
+      'groundwater flow',
+      'fluxo subterr',
+      'napl',
+      'lnapl',
+      'dnapl',
+      'vapor intrusion',
+      'intrusao de vapor',
+      'johnson',
+      'ettinger',
+    ],
+    mcpTools: [
+      'ecbyts_run_darcy_flow_solver',
+      'ecbyts_run_domenico_plume_solver',
+      'ecbyts_query_spatial_point',
+    ],
+    solverModules: ['src/domain/solversHydrogeology.ts'],
+    primaryExportNames: [
+      'solveDarcyFlow',
+      'solveTheisDrawdown',
+      'solveThiemSteadyState',
+      'solveOgataBanks1D',
+      'solveDomenico3D',
+      'solveJohnsonEttingerVapor',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'geostatistics_cubage',
+    keywords: [
+      'krig',
+      'variogram',
+      'voxel',
+      'cubag',
+      'plume volume',
+      'volume de pluma',
+      'massa dissolvida',
+      'idw',
+      'interpol',
+      'sombra logica',
+      'logical shadow',
+      'malha amostral',
+      'sampling mesh',
+      'borehole',
+      'poco de monitoramento',
+    ],
+    mcpTools: [
+      'ecbyts_compute_plume_volume',
+      'ecbyts_query_spatial_point',
+      'ecbyts_audit_logical_shadow_zone',
+      'ecbyts_optimize_sampling_mesh',
+    ],
+    solverModules: [
+      'src/domain/geostatisticsKriging3D.ts',
+      'src/domain/voxelPlumeCubage.ts',
+      'src/domain/logicalShadowZoneAuditor.ts',
+      'src/domain/optimalSamplingMesh.ts',
+    ],
+    primaryExportNames: [
+      'solveOrdinaryKriging3D',
+      'computeGacCubageAndMass',
+      'auditLogicalShadowZone',
+      'optimizeSamplingMeshExact',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'hydrology',
+    keywords: [
+      'scs',
+      'curve number',
+      'green-ampt',
+      'green ampt',
+      'manning',
+      'streeter',
+      'phelps',
+      'usle',
+      'erosao',
+      'bacia',
+      'watershed',
+      'wetland',
+      'aterro',
+      'lixiviado',
+      'biogas',
+      'escoamento superficial',
+      'hidrolog',
+    ],
+    mcpTools: ['ecbyts_compute_ecbt_and_eis_scores', 'ecbyts_evaluate_physical_invariants_l1'],
+    solverModules: ['src/domain/solversHydrologyWatershed.ts'],
+    primaryExportNames: [
+      'solveScsCurveNumber',
+      'solveGreenAmptInfiltration',
+      'solveManningChannel',
+      'solveStreeterPhelpsDoSag',
+      'solveUsleSoilLoss',
+      'delineateD8Watershed',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'geotech_air_noise_thermal',
+    keywords: [
+      'talude',
+      'slope',
+      'bishop',
+      'barrag',
+      'geotec',
+      'gauss',
+      'dispersao atmosfer',
+      'emissao atmosfer',
+      'ruido',
+      'noise',
+      'acustic',
+      'iso 9613',
+      'ppv',
+      'desmonte',
+      'vibracao',
+      'pluma termica',
+      'thermal plume',
+    ],
+    mcpTools: ['ecbyts_compute_ecbt_and_eis_scores', 'ecbyts_evaluate_physical_invariants_l1'],
+    solverModules: ['src/domain/solversGeotechAirNoiseThermal.ts'],
+    primaryExportNames: [
+      'solveInfiniteSlopeStability',
+      'solveBishopSimplifiedSlices',
+      'solveGaussianPlumeDispersion',
+      'solvePointSourceNoisePropagation',
+      'solveBlastVibrationPpv',
+      'solveThermalPlumeBalance',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'risk_ohs_reactive',
+    keywords: [
+      'rbca',
+      'tier 2',
+      'risco a saude',
+      'human health risk',
+      'ilcr',
+      'hazard index',
+      'cma',
+      'sstl',
+      'bateman',
+      'decaimento',
+      'decay chain',
+      'nr-15',
+      'nr15',
+      'ibutg',
+      'wbgt',
+      'dosimetr',
+      'ocupacional',
+      'ohs',
+      'sso',
+    ],
+    mcpTools: [
+      'check_exceedances',
+      'ecbyts_evaluate_conama_cetesb',
+      'ecbyts_rank_remediation_scenarios_topsis',
+    ],
+    solverModules: [
+      'src/domain/humanHealthRiskTier2.ts',
+      'src/domain/occupationalSafetyOhs.ts',
+      'src/domain/reactionChainAndWorkerProtocol.ts',
+    ],
+    primaryExportNames: [
+      'evaluateSiteHumanHealthRisk',
+      'evaluateNoiseDosimetry',
+      'evaluateHeatStressIbutg',
+      'solveSequentialFirstOrderDecayChain',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'inventory_lca',
+    keywords: [
+      'gee',
+      'ghg',
+      '14064',
+      'co2',
+      'carbono',
+      'carbon',
+      'escopo',
+      'scope 1',
+      'scope 2',
+      'scope 3',
+      'acv',
+      'lca',
+      '14040',
+      '14044',
+      'ciclo de vida',
+      'life cycle',
+      'hotspot',
+    ],
+    mcpTools: [
+      'ecbyts_compute_ghg_inventory',
+      'ecbyts_compute_lca_screening',
+      'ecbyts_compute_ecbt_and_eis_scores',
+    ],
+    solverModules: [
+      'src/domain/environmentalCalc.ts',
+      'src/domain/ghgInventoryIso14064.ts',
+      'src/domain/lcaIso14040Engine.ts',
+    ],
+    primaryExportNames: ['computeGhgInventory', 'computeLcaScreening'],
+  }),
+  Object.freeze({
+    domainCategory: 'custody_formal_verification',
+    keywords: [
+      'custod',
+      'selo',
+      'seal',
+      '14021',
+      'ecbt v2',
+      'sha-256',
+      'sha256',
+      'sha3',
+      'jcs',
+      'merkle',
+      'lean 4',
+      'lean4',
+      'z3',
+      'smt',
+      'prova formal',
+      'formal proof',
+      'invariante',
+      'manifest',
+    ],
+    mcpTools: [
+      'ecbyts_verify_seal_custody',
+      'ecbyts_build_reproducible_manifest',
+      'ecbyts_build_custody_envelope_v2',
+      'ecbyts_evaluate_physical_invariants_l1',
+      'ecbyts_verify_smt_rational_l2',
+      'ecbyts_emit_lean4_normative_bundle',
+    ],
+    solverModules: [
+      'src/domain/custodyV2.ts',
+      'src/domain/smtLibZ3Generator.ts',
+      'src/domain/lean4NormativeSpec.ts',
+      'src/domain/iso14021DeclarationEngine.ts',
+    ],
+    primaryExportNames: [
+      'evaluatePhysicalInvariantsL1',
+      'buildMultiDigestEnvelopeV2',
+      'verifyFormalArtifactL2',
+      'buildLean4ProofBundle',
+    ],
+  }),
+  Object.freeze({
+    domainCategory: 'regulatory_compliance',
+    keywords: [
+      'conama',
+      'cetesb',
+      'dd 125',
+      '420',
+      'ultrapassag',
+      'exceedance',
+      'somatoria',
+      'group sum',
+      'licenc',
+      'gut',
+      'condicionante',
+      'topsis',
+      'remediac',
+      'cenario',
+      'ecbt score',
+      'eis',
+      'campanha',
+      'amostra',
+      'benzeno',
+      'benzene',
+      'tce',
+      'pce',
+    ],
+    mcpTools: [
+      'check_exceedances',
+      'ecbyts_evaluate_conama_cetesb',
+      'ecbyts_compute_ecbt_and_eis_scores',
+      'ecbyts_evaluate_license_gut',
+      'ecbyts_rank_remediation_scenarios_topsis',
+    ],
+    solverModules: [
+      'src/domain/normativeCatalog.ts',
+      'src/domain/environmentalCalc.ts',
+      'src/domain/licenseHealth.ts',
+      'src/domain/scenariosMcaOrchestrator.ts',
+    ],
+    primaryExportNames: [
+      'evaluateObservations',
+      'evaluateNormativeGroupSums',
+      'computeTwinScores',
+      'evaluateLicenseHealth',
+      'evaluateScenariosTopsis',
+    ],
+  }),
+]);
+
+function foldForRouting(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 // ---------------------------------------------------------------------------
-// 4. The 22 Least-Privilege Declarative MCP Tools Catalog
+// 4. The 33 Least-Privilege Declarative MCP Tools Catalog
 // ---------------------------------------------------------------------------
 
 const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
@@ -1014,6 +1655,7 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
         serverName: MCP_SERVER_NAME,
         serverVersion: MCP_SERVER_VERSION,
         protocolVersion: MCP_PROTOCOL_VERSION,
+        supportedProtocolVersions: [...MCP_SUPPORTED_PROTOCOL_VERSIONS],
         totalTools: ECBYTS_MCP_TOOLS_CATALOG.length,
         privilegeScopes: [...MCP_PRIVILEGE_SCOPES],
         toolCountsByScope: countsByScope,
@@ -2566,6 +3208,12 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
         concentration: { type: 'number', minimum: 0 },
         unit: { type: 'string', enum: ['ug/L', 'mg/kg'] },
         belowDetectionLimit: { type: 'boolean' },
+        dataOrigin: {
+          type: 'string',
+          enum: VALID_OBSERVATION_DATA_ORIGINS,
+          description:
+            'Optional epistemic provenance of the observation (omit if unverified so INV-ORIG-008 stays fail-closed).',
+        },
       },
       additionalProperties: false,
     },
@@ -2630,6 +3278,13 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
         );
       }
 
+      const dataOrigin = parseOptionalDataOrigin(
+        args['dataOrigin'],
+        'dataOrigin',
+        VALID_OBSERVATION_DATA_ORIGIN_SET,
+        VALID_OBSERVATION_DATA_ORIGINS,
+      );
+
       const newObservation: AnalyticalObservation = {
         id: obsId,
         elementId,
@@ -2640,6 +3295,7 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
         concentration,
         unit,
         ...(belowDetectionLimit !== undefined ? { belowDetectionLimit } : {}),
+        ...(dataOrigin !== undefined ? { dataOrigin } : {}),
       };
 
       const updatedSnapshot: TwinProjectSnapshot = {
@@ -2824,6 +3480,7 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
         projectId: snapshot.projectId,
         projectTitle: snapshot.title,
         claimText,
+        snapshot,
         physicalSealingAllowed: effectivePhysicalSealingAllowed,
         ...(physicalSealingBlockReason !== undefined ? { physicalSealingBlockReason } : {}),
         declarant,
@@ -2859,11 +3516,1021 @@ const RAW_MCP_TOOLS: readonly EcbytsMcpToolDefinition[] = [
       };
     },
   },
+
+  // 23. list_models (Legacy Hosted Read Compatibility)
+  {
+    name: 'list_models',
+    title: 'List Accessible Digital Twin Models',
+    description:
+      'Lists all digital twin models currently loaded in the caller tenant MCP workspace with element, observation, and campaign summaries.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          description: 'Maximum number of models to return (1..50, default 25).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('List Accessible Digital Twin Models', 'read_only', true),
+    handler: (args, context) => {
+      const limit = readBoundedInteger(args, 'limit', 1, 50, 25);
+      const snapshots = context.listSnapshots();
+      return {
+        total: snapshots.length,
+        limit,
+        models: snapshots.slice(0, limit).map((snap) => {
+          const campaigns = extractUniqueCampaignCodes(snap);
+          return {
+            id: snap.projectId,
+            name: snap.title,
+            vertical: snap.vertical,
+            updatedAtIso: snap.updatedAtIso,
+            elementCount: snap.elements.length,
+            observationCount: snap.observations.length,
+            campaignCount: campaigns.length,
+            campaigns,
+          };
+        }),
+      };
+    },
+  },
+
+  // 24. get_model_summary (Legacy Hosted Read Compatibility)
+  {
+    name: 'get_model_summary',
+    title: 'Get Digital Twin Model Summary',
+    description:
+      'Returns spatial element counts by family, analytical observation totals, monitoring campaigns, CRS EPSG, and license condition count for a single accessible digital twin model.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('Get Digital Twin Model Summary', 'read_only', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const elementsByFamily: Record<string, number> = {};
+      for (const el of snapshot.elements) {
+        elementsByFamily[el.family] = (elementsByFamily[el.family] ?? 0) + 1;
+      }
+      const campaigns = extractUniqueCampaignCodes(snapshot);
+      return {
+        modelId: snapshot.projectId,
+        name: snapshot.title,
+        vertical: snapshot.vertical,
+        crsEpsg: snapshot.crsEpsg,
+        updatedAtIso: snapshot.updatedAtIso,
+        elementCount: snapshot.elements.length,
+        elementsByFamily,
+        observationCount: snapshot.observations.length,
+        campaignCount: campaigns.length,
+        campaigns,
+        licenseConditionCount: snapshot.conditions.length,
+      };
+    },
+  },
+
+  // 25. get_elements (Legacy Hosted Read Compatibility)
+  {
+    name: 'get_elements',
+    title: 'List Digital Twin Spatial Elements',
+    description:
+      'Lists 3D spatial elements (monitoring wells, soil strata, receptors, structures, sensors) of an accessible digital twin model with optional family filter and bounded limit.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        family: {
+          type: 'string',
+          description: 'Optional element family filter (e.g., monitoring_well, soil_stratum).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 200,
+          description: 'Maximum elements to return (1..200, default 100).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('List Digital Twin Spatial Elements', 'read_only', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const familyFilter = readOptionalString(args, 'family')?.toLowerCase();
+      const limit = readBoundedInteger(args, 'limit', 1, 200, 100);
+
+      const obsCountByElementId = new Map<string, number>();
+      for (const obs of snapshot.observations) {
+        obsCountByElementId.set(obs.elementId, (obsCountByElementId.get(obs.elementId) ?? 0) + 1);
+      }
+
+      const filtered = snapshot.elements.filter(
+        (el) => familyFilter === undefined || el.family.toLowerCase() === familyFilter,
+      );
+
+      return {
+        modelId: snapshot.projectId,
+        total: filtered.length,
+        elements: filtered.slice(0, limit).map((el) => ({
+          id: el.id,
+          label: el.label,
+          family: el.family,
+          partitionId: el.partitionId,
+          x: el.position.x,
+          y: el.position.y,
+          z: el.position.z,
+          observationCount: obsCountByElementId.get(el.id) ?? 0,
+        })),
+      };
+    },
+  },
+
+  // 26. get_observations (Legacy Hosted Read Compatibility)
+  {
+    name: 'get_observations',
+    title: 'List Analytical Observations',
+    description:
+      'Lists analytical laboratory and field observations for an accessible digital twin model, supporting filters by elementId, parameter or substanceKey (including CAS/alias resolution), campaignCode, and bounded limit.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        elementId: {
+          type: 'string',
+          description: 'Optional spatial element / monitoring well identifier.',
+        },
+        parameter: {
+          type: 'string',
+          description: 'Optional substance name, alias, or CAS number.',
+        },
+        substanceKey: {
+          type: 'string',
+          description: 'Optional canonical substance key, name, or CAS number.',
+        },
+        campaignCode: {
+          type: 'string',
+          description: 'Optional monitoring campaign code.',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 500,
+          description: 'Maximum observations to return (1..500, default 200).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('List Analytical Observations', 'read_only', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const elementIdFilter = readOptionalString(args, 'elementId');
+      const substanceFilter =
+        readOptionalString(args, 'substanceKey') ?? readOptionalString(args, 'parameter');
+      const campaignFilter = readOptionalString(args, 'campaignCode');
+      const limit = readBoundedInteger(args, 'limit', 1, 500, 200);
+
+      const filtered = snapshot.observations.filter((obs) => {
+        if (elementIdFilter !== undefined && obs.elementId !== elementIdFilter) {
+          return false;
+        }
+        if (campaignFilter !== undefined && obs.campaignCode !== campaignFilter) {
+          return false;
+        }
+        if (substanceFilter !== undefined && !matchesSubstanceQuery(obs.substanceKey, substanceFilter)) {
+          return false;
+        }
+        return true;
+      });
+
+      return {
+        modelId: snapshot.projectId,
+        total: filtered.length,
+        observations: filtered.slice(0, limit).map((obs) => ({
+          id: obs.id,
+          elementId: obs.elementId,
+          campaignCode: obs.campaignCode,
+          sampledAtIso: obs.sampledAtIso,
+          substanceKey: obs.substanceKey,
+          canonicalSubstanceKey: resolveNormativeSubstanceKey(obs.substanceKey) ?? obs.substanceKey,
+          matrix: obs.matrix,
+          concentration: obs.concentration,
+          unit: obs.unit,
+          belowDetectionLimit: obs.belowDetectionLimit === true,
+        })),
+      };
+    },
+  },
+
+  // 27. list_campaigns (SPEC_MCP_CONNECTOR_001 RF-3)
+  {
+    name: 'list_campaigns',
+    title: 'List Monitoring Campaigns',
+    description:
+      'Groups analytical observations of an accessible digital twin model by campaignCode in chronological order, reporting observation counts, distinct stations, substances, and sampling date bounds.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('List Monitoring Campaigns', 'read_only', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const byCampaign = new Map<
+        string,
+        {
+          readonly campaignCode: string;
+          observationCount: number;
+          readonly distinctElements: Set<string>;
+          readonly substances: Set<string>;
+          firstSampledAtIso: string;
+          lastSampledAtIso: string;
+        }
+      >();
+
+      for (const obs of snapshot.observations) {
+        const code = obs.campaignCode.trim() || 'UNSPECIFIED';
+        const existing = byCampaign.get(code);
+        if (existing === undefined) {
+          byCampaign.set(code, {
+            campaignCode: code,
+            observationCount: 1,
+            distinctElements: new Set([obs.elementId]),
+            substances: new Set([resolveNormativeSubstanceKey(obs.substanceKey) ?? obs.substanceKey]),
+            firstSampledAtIso: obs.sampledAtIso,
+            lastSampledAtIso: obs.sampledAtIso,
+          });
+        } else {
+          existing.observationCount += 1;
+          existing.distinctElements.add(obs.elementId);
+          existing.substances.add(resolveNormativeSubstanceKey(obs.substanceKey) ?? obs.substanceKey);
+          if (obs.sampledAtIso < existing.firstSampledAtIso) {
+            existing.firstSampledAtIso = obs.sampledAtIso;
+          }
+          if (obs.sampledAtIso > existing.lastSampledAtIso) {
+            existing.lastSampledAtIso = obs.sampledAtIso;
+          }
+        }
+      }
+
+      const ordered = Array.from(byCampaign.values())
+        .sort((a, b) => {
+          if (a.firstSampledAtIso !== b.firstSampledAtIso) {
+            return a.firstSampledAtIso.localeCompare(b.firstSampledAtIso);
+          }
+          return a.campaignCode.localeCompare(b.campaignCode);
+        })
+        .map((entry) => ({
+          campaignCode: entry.campaignCode,
+          observationCount: entry.observationCount,
+          distinctElementCount: entry.distinctElements.size,
+          substances: Array.from(entry.substances).sort(),
+          firstSampledAtIso: entry.firstSampledAtIso,
+          lastSampledAtIso: entry.lastSampledAtIso,
+        }));
+
+      return {
+        modelId: snapshot.projectId,
+        totalCampaigns: ordered.length,
+        campaigns: ordered,
+      };
+    },
+  },
+
+  // 28. check_exceedances (SPEC_MCP_CONNECTOR_001 RF-3)
+  {
+    name: 'check_exceedances',
+    title: 'Check Normative Exceedances & Group Sums',
+    description:
+      'Evaluates digital twin observations against the full 90-substance CONAMA 420 / CETESB DD 125 normative catalog and all 4 statutory groundwater isomer/metabolite group sums.',
+    privilegeScope: 'simulate_pure',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        jurisdiction: {
+          type: 'string',
+          enum: ['cetesb_dd125', 'conama_420', 'strictest'],
+          description: 'Regulatory jurisdiction table (default "strictest").',
+        },
+        campaignCode: {
+          type: 'string',
+          description: 'Optional campaignCode filter.',
+        },
+        includeCompliant: {
+          type: 'boolean',
+          description: 'When true, includes compliant verdicts in exceedances array (default false).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('Check Normative Exceedances & Group Sums', 'simulate_pure', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const rawJurisdiction = readOptionalString(args, 'jurisdiction') ?? 'strictest';
+      if (
+        rawJurisdiction !== 'cetesb_dd125' &&
+        rawJurisdiction !== 'conama_420' &&
+        rawJurisdiction !== 'strictest'
+      ) {
+        throw new McpToolParamsError(
+          `Field "jurisdiction" must be "cetesb_dd125", "conama_420", or "strictest".`,
+          'jurisdiction',
+        );
+      }
+      const jurisdiction: NormativeJurisdictionId = rawJurisdiction;
+      const campaignCode = readOptionalString(args, 'campaignCode');
+      const includeCompliant = readOptionalBoolean(args, 'includeCompliant') ?? false;
+
+      const scopedObservations =
+        campaignCode !== undefined
+          ? snapshot.observations.filter((obs) => obs.campaignCode === campaignCode)
+          : snapshot.observations;
+
+      const verdicts = evaluateObservations(scopedObservations, NORMATIVE_CRITERIA, { jurisdiction });
+      const groupSumEvaluations = evaluateNormativeGroupSums(scopedObservations, { jurisdiction });
+
+      let exceedanceCount = 0;
+      let alertCount = 0;
+      for (const verdict of verdicts) {
+        if (verdict.status === 'exceeded_vi') {
+          exceedanceCount += 1;
+        } else if (verdict.status === 'alert_vp') {
+          alertCount += 1;
+        }
+      }
+
+      const groupSumExceedanceCount = groupSumEvaluations.filter(
+        (gs) => gs.status === 'exceeded_vi',
+      ).length;
+
+      const exceedances = includeCompliant
+        ? [...verdicts]
+        : verdicts.filter((verdict) => verdict.status !== 'compliant');
+
+      return {
+        modelId: snapshot.projectId,
+        jurisdiction,
+        campaignCode: campaignCode ?? null,
+        catalogVersion: NORMATIVE_CATALOG_EDITION.catalogVersion,
+        totalEvaluated: verdicts.length,
+        exceedanceCount,
+        alertCount,
+        groupSumExceedanceCount,
+        exceedances,
+        groupSumEvaluations,
+      };
+    },
+  },
+
+  // 29. ecbyts_query_spatial_point (Spatial IDW 3D Compatibility)
+  {
+    name: 'ecbyts_query_spatial_point',
+    title: 'Query Spatial Concentration at 3D Point',
+    description:
+      'Interpolates concentration at a 3D target point using deterministic 3D Inverse Distance Weighting (IDW) strictly from located homogeneous observations of the same substance, matrix, and campaign; fails honestly when fewer than 3 located samples exist.',
+    privilegeScope: 'simulate_pure',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      required: ['substanceKey', 'x', 'y'],
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        substanceKey: {
+          type: 'string',
+          description: 'Substance key, name, or CAS number.',
+        },
+        matrix: {
+          type: 'string',
+          enum: VALID_REGULATORY_MATRICES,
+          description: 'Optional regulatory matrix filter.',
+        },
+        campaignCode: {
+          type: 'string',
+          description: 'Optional campaignCode filter.',
+        },
+        x: { type: 'number', description: 'Target X coordinate (meters).' },
+        y: { type: 'number', description: 'Target Y coordinate (meters).' },
+        z: { type: 'number', description: 'Optional target Z elevation/depth (meters).' },
+        power: {
+          type: 'number',
+          minimum: 0.5,
+          maximum: 6,
+          description: 'IDW distance exponent (default 2).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('Query Spatial Concentration at 3D Point', 'simulate_pure', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const substanceKey = readRequiredString(args, 'substanceKey');
+      const rawMatrix = args['matrix'];
+      const requestedMatrix =
+        rawMatrix !== undefined && rawMatrix !== null
+          ? parseRegulatoryMatrix(rawMatrix, 'matrix')
+          : undefined;
+      const requestedCampaign = readOptionalString(args, 'campaignCode');
+      const x = readRequiredFiniteNumber(args, 'x');
+      const y = readRequiredFiniteNumber(args, 'y');
+      const zOpt = readOptionalFiniteNumber(args, 'z');
+      const power = readOptionalFiniteNumber(args, 'power') ?? 2;
+      if (power < 0.5 || power > 6) {
+        throw new McpToolParamsError('Field "power" must be between 0.5 and 6.', 'power');
+      }
+
+      const cohort = collectHomogeneousLocatedCohort(
+        snapshot,
+        substanceKey,
+        requestedMatrix,
+        requestedCampaign,
+      );
+
+      if (cohort.samples.length < 3 || cohort.resolvedMatrix === null || cohort.canonicalUnit === null) {
+        return {
+          available: false,
+          reason: 'INSUFFICIENT_COMPATIBLE_SAMPLES',
+          modelId: snapshot.projectId,
+          substanceKey: cohort.canonicalSubstanceKey,
+          matrix: cohort.resolvedMatrix,
+          campaignCode: cohort.resolvedCampaignCode,
+          sampleCount: cohort.samples.length,
+          minimumRequired: 3,
+        };
+      }
+
+      const meanZ =
+        cohort.samples.reduce((acc, sample) => acc + sample.point.z, 0) / cohort.samples.length;
+      const targetPoint: SpatialPoint3D = {
+        x,
+        y,
+        z: zOpt ?? Number(meanZ.toFixed(4)),
+      };
+
+      const estimatedRaw = interpolateIdw3D(
+        cohort.samples.map((sample) => ({ point: sample.point, value: sample.value })),
+        targetPoint,
+        power,
+      );
+
+      let nearest = cohort.samples[0]!;
+      let nearestDist3D = Number.POSITIVE_INFINITY;
+      let nearestDist2D = Number.POSITIVE_INFINITY;
+      for (const sample of cohort.samples) {
+        const d3 = Math.hypot(
+          sample.point.x - targetPoint.x,
+          sample.point.y - targetPoint.y,
+          sample.point.z - targetPoint.z,
+        );
+        if (d3 < nearestDist3D) {
+          nearestDist3D = d3;
+          nearestDist2D = Math.hypot(sample.point.x - targetPoint.x, sample.point.y - targetPoint.y);
+          nearest = sample;
+        }
+      }
+
+      return {
+        available: true,
+        modelId: snapshot.projectId,
+        substanceKey: cohort.canonicalSubstanceKey,
+        matrix: cohort.resolvedMatrix,
+        campaignCode: cohort.resolvedCampaignCode,
+        unit: cohort.canonicalUnit,
+        method: 'idw_3d',
+        power,
+        targetPoint,
+        estimatedConcentration: Number(estimatedRaw.toPrecision(10)),
+        sampleCount: cohort.samples.length,
+        censoredSampleCount: cohort.censoredSampleCount,
+        nearestWell: {
+          elementId: nearest.elementId,
+          label: nearest.label,
+          distance3DM: Number(nearestDist3D.toFixed(4)),
+          horizontalDistanceM: Number(nearestDist2D.toFixed(4)),
+          observedConcentration: nearest.value,
+        },
+        provenance: {
+          tier: 'CHECKED',
+          engine: 'src/domain/environmentalCalc.ts::interpolateIdw3D',
+          sourceObservationIds: cohort.samples.map((sample) => sample.observationId),
+          sourceElementIds: cohort.samples.map((sample) => sample.elementId),
+        },
+      };
+    },
+  },
+
+  // 30. ecbyts_compute_plume_volume (3D Kriging + Voxel Plume Cubage Compatibility)
+  {
+    name: 'ecbyts_compute_plume_volume',
+    title: 'Compute 3D Plume Voxel Cubage & Mass',
+    description:
+      'Computes adaptive 3D Ordinary Kriging plume cubage, Logical Shadow Zone volume (INV-KRIG-006), and dissolved/adsorbed contaminant mass from real located homogeneous samples; fails honestly when fewer than 3 located samples exist.',
+    privilegeScope: 'simulate_pure',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      required: ['substanceKey'],
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        substanceKey: {
+          type: 'string',
+          description: 'Substance key, name, or CAS number.',
+        },
+        matrix: {
+          type: 'string',
+          enum: VALID_REGULATORY_MATRICES,
+          description: 'Optional regulatory matrix filter.',
+        },
+        campaignCode: {
+          type: 'string',
+          description: 'Optional campaignCode filter.',
+        },
+        thresholdConcentration: {
+          type: 'number',
+          minimum: 0.000001,
+          description: 'Optional custom VI threshold concentration (> 0); defaults to normative VI.',
+        },
+        effectivePorosity: {
+          type: 'number',
+          minimum: 0.01,
+          maximum: 1,
+          description: 'Effective porosity for groundwater mass cubage (0.01..1, default 0.25).',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('Compute 3D Plume Voxel Cubage & Mass', 'simulate_pure', true),
+    handler: (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const substanceKey = readRequiredString(args, 'substanceKey');
+      const rawMatrix = args['matrix'];
+      const requestedMatrix =
+        rawMatrix !== undefined && rawMatrix !== null
+          ? parseRegulatoryMatrix(rawMatrix, 'matrix')
+          : undefined;
+      const requestedCampaign = readOptionalString(args, 'campaignCode');
+      const thresholdOverride = readOptionalFiniteNumber(args, 'thresholdConcentration');
+      if (thresholdOverride !== undefined && thresholdOverride <= 0) {
+        throw new McpToolParamsError(
+          'Field "thresholdConcentration" must be > 0.',
+          'thresholdConcentration',
+        );
+      }
+      const effectivePorosity = readOptionalFiniteNumber(args, 'effectivePorosity');
+      if (effectivePorosity !== undefined && (effectivePorosity <= 0 || effectivePorosity > 1)) {
+        throw new McpToolParamsError(
+          'Field "effectivePorosity" must be in (0, 1].',
+          'effectivePorosity',
+        );
+      }
+
+      const cohort = collectHomogeneousLocatedCohort(
+        snapshot,
+        substanceKey,
+        requestedMatrix,
+        requestedCampaign,
+      );
+
+      if (cohort.samples.length < 3 || cohort.resolvedMatrix === null || cohort.canonicalUnit === null) {
+        return {
+          available: false,
+          reason: 'INSUFFICIENT_COMPATIBLE_SAMPLES',
+          modelId: snapshot.projectId,
+          substanceKey: cohort.canonicalSubstanceKey,
+          matrix: cohort.resolvedMatrix,
+          campaignCode: cohort.resolvedCampaignCode,
+          sampleCount: cohort.samples.length,
+          minimumRequired: 3,
+        };
+      }
+
+      const criterion = getNormativeCriterion(
+        cohort.canonicalSubstanceKey,
+        cohort.resolvedMatrix,
+        'strictest',
+      );
+      const vi = thresholdOverride ?? criterion?.vi ?? null;
+      if (vi === null || !Number.isFinite(vi) || vi <= 0) {
+        throw new McpToolParamsError(
+          `No normative VI threshold available for "${cohort.canonicalSubstanceKey}" in "${cohort.resolvedMatrix}". Provide a positive "thresholdConcentration".`,
+          'thresholdConcentration',
+        );
+      }
+      const vp =
+        thresholdOverride !== undefined
+          ? null
+          : criterion?.vp !== undefined && criterion.vp !== null && criterion.vp <= vi
+            ? criterion.vp
+            : null;
+
+      const geoSamples: GeostatisticalSample3D[] = cohort.samples.map((sample) => ({
+        id: sample.observationId,
+        point: sample.point,
+        value: sample.value,
+      }));
+      const fittedVariogram = fitVariogramParameters(geoSamples, 'spherical');
+
+      let minX = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      let minZ = Number.POSITIVE_INFINITY;
+      let maxZ = Number.NEGATIVE_INFINITY;
+      for (const sample of cohort.samples) {
+        if (sample.point.x < minX) minX = sample.point.x;
+        if (sample.point.x > maxX) maxX = sample.point.x;
+        if (sample.point.y < minY) minY = sample.point.y;
+        if (sample.point.y > maxY) maxY = sample.point.y;
+        if (sample.point.z < minZ) minZ = sample.point.z;
+        if (sample.point.z > maxZ) maxZ = sample.point.z;
+      }
+
+      const rawSpanX = maxX - minX;
+      const rawSpanY = maxY - minY;
+      const rawSpanZ = maxZ - minZ;
+      const spanX = Math.max(rawSpanX, 20);
+      const spanY = Math.max(rawSpanY, 20);
+      const spanZ = Math.max(rawSpanZ, 4);
+      const centerX = (minX + maxX) * 0.5;
+      const centerY = (minY + maxY) * 0.5;
+      const centerZ = (minZ + maxZ) * 0.5;
+      const paddedSpanX = spanX * 1.2;
+      const paddedSpanY = spanY * 1.2;
+      const paddedSpanZ = spanZ * 1.2;
+
+      const nx = 6;
+      const ny = 6;
+      const nz = 3;
+      const gridSpec = {
+        originX: centerX - paddedSpanX * 0.5,
+        originY: centerY - paddedSpanY * 0.5,
+        originZ: centerZ - paddedSpanZ * 0.5,
+        dxM: paddedSpanX / nx,
+        dyM: paddedSpanY / ny,
+        dzM: paddedSpanZ / nz,
+        nx,
+        ny,
+        nz,
+      };
+
+      const supportRadiusM = Math.max(
+        28,
+        fittedVariogram.rangeM,
+        0.5 * Math.hypot(spanX, spanY),
+      );
+
+      const voxelGrid = buildVoxelGridCells(
+        gridSpec,
+        (cx, cy, cz) => {
+          const kriging = solveOrdinaryKriging3D(
+            geoSamples,
+            { x: cx, y: cy, z: cz },
+            fittedVariogram,
+          );
+          return {
+            concentration: Math.max(0, kriging.estimate),
+            shadowed: kriging.nearestSampleDistanceM > supportRadiusM,
+          };
+        },
+        { vp, vi },
+      );
+
+      const mediumParams: VoxelMediumParams =
+        cohort.resolvedMatrix === 'groundwater'
+          ? {
+              medium: 'groundwater',
+              ...(effectivePorosity !== undefined ? { effectivePorosity } : {}),
+            }
+          : { medium: 'soil' };
+
+      const cubage = computeGacCubageAndMass(voxelGrid.cells, voxelGrid.cellVolumeM3, mediumParams);
+      const spatialMoments = computePlumeSpatialMoments(
+        voxelGrid.cells,
+        voxelGrid.cellVolumeM3,
+        mediumParams,
+      );
+
+      return {
+        available: true,
+        modelId: snapshot.projectId,
+        substanceKey: cohort.canonicalSubstanceKey,
+        matrix: cohort.resolvedMatrix,
+        campaignCode: cohort.resolvedCampaignCode,
+        unit: cohort.canonicalUnit,
+        sampleCount: cohort.samples.length,
+        censoredSampleCount: cohort.censoredSampleCount,
+        thresholds: {
+          vp,
+          vi,
+          source:
+            thresholdOverride !== undefined
+              ? 'caller_override'
+              : (criterion?.normativeSource ?? 'normative_catalog'),
+        },
+        variogram: {
+          model: fittedVariogram.model,
+          nugget: fittedVariogram.nugget,
+          sill: fittedVariogram.sill,
+          rangeM: fittedVariogram.rangeM,
+          rmse: fittedVariogram.rmse,
+        },
+        gridSpec: voxelGrid.spec,
+        cubage,
+        spatialMoments,
+        provenance: {
+          tier: 'CHECKED',
+          engines: [
+            'src/domain/geostatisticsKriging3D.ts::fitVariogramParameters',
+            'src/domain/geostatisticsKriging3D.ts::solveOrdinaryKriging3D',
+            'src/domain/voxelPlumeCubage.ts::buildVoxelGridCells',
+            'src/domain/voxelPlumeCubage.ts::computeGacCubageAndMass',
+            'src/domain/voxelPlumeCubage.ts::computePlumeSpatialMoments',
+          ],
+        },
+      };
+    },
+  },
+
+  // 31. ecbyts_verify_seal_custody (Custody & L1 Physical Invariants Compatibility)
+  {
+    name: 'ecbyts_verify_seal_custody',
+    title: 'Verify .ecbt v2 Custody & L1 Physical Invariants',
+    description:
+      'Recomputes the canonical RFC 8785 JCS SHA-256 and SHA3-256 digests and verifies Level-1 physical invariants for an accessible digital twin model or supplied snapshot.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+        snapshot: {
+          type: 'object',
+          description: 'Optional inline TwinProjectSnapshot payload to verify.',
+        },
+        expectedSha256: {
+          type: 'string',
+          description: 'Optional expected 64-char hex SHA-256 digest to compare against.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations(
+      'Verify .ecbt v2 Custody & L1 Physical Invariants',
+      'read_only',
+      true,
+    ),
+    handler: async (args, context) => {
+      const snapshot =
+        args['snapshot'] !== undefined
+          ? resolveSnapshotFromArgs(args, context)
+          : resolveModelSnapshotById(args, context);
+      const expectedSha256 = readOptionalString(args, 'expectedSha256')?.toLowerCase();
+
+      const l1 = evaluatePhysicalInvariantsL1(snapshot);
+      const envelope = await buildMultiDigestEnvelopeV2(snapshot);
+      const failedInvariantCodes = l1.checks
+        .filter((check) => check.verdict === 'violated')
+        .map((check) => check.code);
+      const l1Passed = failedInvariantCodes.length === 0;
+      const digestMatched =
+        expectedSha256 !== undefined ? envelope.digests['sha-256'] === expectedSha256 : undefined;
+      const verified = l1Passed && (digestMatched ?? true);
+
+      return {
+        modelId: snapshot.projectId,
+        verified,
+        canonicalSha256: envelope.digests['sha-256'],
+        canonicalSha3_256: envelope.digests['sha3-256'],
+        ...(digestMatched !== undefined ? { expectedSha256Matched: digestMatched } : {}),
+        containerSchema: envelope.containerSchema,
+        canonicalization: envelope.canonicalization,
+        l1Passed,
+        physicalSealingAllowed: l1.physicalSealingAllowed,
+        failedInvariantCodes,
+        logicalShadowCells: l1.logicalShadowCells,
+        checks: l1.checks,
+        normativeEdition: NORMATIVE_CATALOG_EDITION,
+      };
+    },
+  },
+
+  // 32. ecbyts_build_reproducible_manifest (Deterministic Reproducible Manifest Compatibility)
+  {
+    name: 'ecbyts_build_reproducible_manifest',
+    title: 'Build Reproducible Engineering Manifest',
+    description:
+      'Builds a deterministic RFC 8785 JCS SHA-256 engineering manifest summarizing model identity, CRS EPSG, element and observation counts, monitoring campaigns, and normative catalog edition.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      properties: {
+        modelId: {
+          type: 'string',
+          description: 'Accessible digital twin model identifier.',
+        },
+        projectId: {
+          type: 'string',
+          description: 'Optional alias for modelId.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations('Build Reproducible Engineering Manifest', 'read_only', true),
+    handler: async (args, context) => {
+      const snapshot = resolveModelSnapshotById(args, context);
+      const envelope = await buildMultiDigestEnvelopeV2(snapshot);
+      const campaigns = extractUniqueCampaignCodes(snapshot);
+
+      return {
+        manifestSchema: 'ecbt.reproducible-manifest/1.0.0',
+        modelId: snapshot.projectId,
+        title: snapshot.title,
+        vertical: snapshot.vertical,
+        crsEpsg: snapshot.crsEpsg,
+        updatedAtIso: snapshot.updatedAtIso,
+        elementCount: snapshot.elements.length,
+        observationCount: snapshot.observations.length,
+        conditionCount: snapshot.conditions.length,
+        campaigns,
+        normativeCatalogEdition: NORMATIVE_CATALOG_EDITION,
+        canonicalization: envelope.canonicalization,
+        canonicalSha256: envelope.digests['sha-256'],
+        canonicalSha3_256: envelope.digests['sha3-256'],
+      };
+    },
+  },
+
+  // 33. ecbyts_route_hybrid_inference (Deterministic Solver Routing Compatibility)
+  {
+    name: 'ecbyts_route_hybrid_inference',
+    title: 'Route Engineering Task to Verified Deterministic Solvers',
+    description:
+      'Deterministically routes an environmental or occupational engineering task description to verified deterministic MCP tools, physical solver modules, and Lean 4.36.0 / Z3 formal verifiers while enforcing llmForFinalNumbers = false.',
+    privilegeScope: 'read_only',
+    idempotent: true,
+    inputSchema: {
+      type: 'object',
+      required: ['taskDescription'],
+      properties: {
+        taskDescription: {
+          type: 'string',
+          description: 'Plain-language engineering task description to route.',
+        },
+        domainCategory: {
+          type: 'string',
+          enum: VALID_HYBRID_ROUTING_CATEGORIES,
+          description: 'Optional explicit domain category override.',
+        },
+      },
+      additionalProperties: false,
+    },
+    annotations: makeAnnotations(
+      'Route Engineering Task to Verified Deterministic Solvers',
+      'read_only',
+      true,
+    ),
+    handler: (args) => {
+      const taskDescription = readRequiredString(args, 'taskDescription');
+      const explicitCategory = readOptionalString(args, 'domainCategory');
+
+      let selectedRule: HybridSolverRouteRule | undefined;
+      let matchedKeywords: string[] = [];
+      let routingBasis: 'explicit_domain_category' | 'deterministic_keyword_match' | 'default_normative_triage' =
+        'default_normative_triage';
+
+      if (explicitCategory !== undefined) {
+        selectedRule = HYBRID_SOLVER_ROUTING_TABLE.find(
+          (rule) => rule.domainCategory === explicitCategory,
+        );
+        if (selectedRule === undefined) {
+          throw new McpToolParamsError(
+            `Unknown domainCategory "${explicitCategory}". Valid categories: ${VALID_HYBRID_ROUTING_CATEGORIES.join(', ')}.`,
+            'domainCategory',
+          );
+        }
+        routingBasis = 'explicit_domain_category';
+      } else {
+        const foldedTask = foldForRouting(taskDescription);
+        let bestScore = 0;
+        for (const rule of HYBRID_SOLVER_ROUTING_TABLE) {
+          const hits = rule.keywords.filter((kw) => foldedTask.includes(kw));
+          if (hits.length > bestScore) {
+            bestScore = hits.length;
+            selectedRule = rule;
+            matchedKeywords = hits;
+          }
+        }
+        if (selectedRule !== undefined && bestScore > 0) {
+          routingBasis = 'deterministic_keyword_match';
+        } else {
+          selectedRule = HYBRID_SOLVER_ROUTING_TABLE[HYBRID_SOLVER_ROUTING_TABLE.length - 1]!;
+          routingBasis = 'default_normative_triage';
+        }
+      }
+
+      return {
+        llmForFinalNumbers: false as const,
+        provenancePolicy:
+          'LLM orchestrates tool calls and plain-language explanations; every quantitative engineering figure MUST come from verified deterministic solvers and formal verifiers.',
+        matchedDomainCategory: selectedRule.domainCategory,
+        routingBasis,
+        matchedKeywords,
+        recommendedMcpTools: [...selectedRule.mcpTools],
+        recommendedSolverModules: [...selectedRule.solverModules],
+        primarySolverExports: [...selectedRule.primaryExportNames],
+        formalVerifiers: {
+          l1PhysicalInvariantsTool: 'ecbyts_evaluate_physical_invariants_l1',
+          l2SmtZ3Tool: 'ecbyts_verify_smt_rational_l2',
+          l2Lean4Tool: 'ecbyts_emit_lean4_normative_bundle',
+          leanToolchain: 'Lean 4.36.0',
+          smtLogic: 'QF_LRA',
+        },
+        normativeCatalogEdition: NORMATIVE_CATALOG_EDITION.catalogVersion,
+      };
+    },
+  },
 ];
 
 export const ECBYTS_MCP_TOOLS_CATALOG: readonly EcbytsMcpToolDefinition[] = Object.freeze(
   RAW_MCP_TOOLS.map((tool) => Object.freeze(tool)),
 );
+
+export const MCP_TOOL_COUNT: number = ECBYTS_MCP_TOOLS_CATALOG.length;
 
 const TOOLS_BY_NAME: ReadonlyMap<string, EcbytsMcpToolDefinition> = new Map(
   ECBYTS_MCP_TOOLS_CATALOG.map((tool) => [tool.name, tool]),
@@ -2954,6 +4621,8 @@ function isDomainParamValidationError(err: unknown): boolean {
   return (
     err instanceof McpToolParamsError ||
     err instanceof HydrogeologyInputError ||
+    err instanceof GeostatisticsError ||
+    err instanceof VoxelPlumeError ||
     err instanceof SmtFormalError ||
     err instanceof Lean4NormativeSpecError ||
     err instanceof McaOrchestrationError ||
@@ -3113,8 +4782,16 @@ export function createEcbytsMcpServer(
     };
 
     if (method === 'initialize') {
+      const requestedProtocolVersion =
+        typeof params['protocolVersion'] === 'string'
+          ? params['protocolVersion'].trim()
+          : undefined;
+      const negotiatedProtocolVersion =
+        requestedProtocolVersion === '2025-06-18' ? '2025-06-18' : MCP_PROTOCOL_VERSION;
+
       return buildJsonRpcSuccess(responseId, {
-        protocolVersion: MCP_PROTOCOL_VERSION,
+        protocolVersion: negotiatedProtocolVersion,
+        supportedProtocolVersions: [...MCP_SUPPORTED_PROTOCOL_VERSIONS],
         serverInfo: {
           name: MCP_SERVER_NAME,
           version: MCP_SERVER_VERSION,
@@ -3124,7 +4801,7 @@ export function createEcbytsMcpServer(
           resources: { listChanged: false },
         },
         instructions:
-          'ecbyts-zero native MCP server with 22 deterministic least-privilege tools (read_only, simulate_pure, mutate_twin, custody_sign) and ISO 14021 first-party self-declaration enforcement.',
+          `ecbyts-zero native MCP server with ${ECBYTS_MCP_TOOLS_CATALOG.length} deterministic least-privilege tools (read_only, simulate_pure, mutate_twin, custody_sign), dual protocol negotiation (2025-06-18 & 2025-03-26), OAuth 2.1 (/mcp) and direct JSON-RPC (/api/mcp) compatibility, and ISO 14021 first-party self-declaration enforcement.`,
       });
     }
 
@@ -3269,6 +4946,8 @@ export function createEcbytsMcpServer(
       } catch (err: unknown) {
         const detail = err instanceof Error ? err.message : String(err);
         if (isDomainParamValidationError(err)) {
+          const resolvedErrorCode =
+            err instanceof McpToolParamsError ? err.code : 'INVALID_MCP_PARAMS';
           auditLog.push({
             timestampIso: nowIso,
             agentId: effectiveCaller.agentId ?? 'anonymous-mcp-client',
@@ -3276,14 +4955,14 @@ export function createEcbytsMcpServer(
             toolName: tool.name,
             requiredScope: tool.privilegeScope,
             allowed: false,
-            errorCode: 'INVALID_MCP_PARAMS',
+            errorCode: resolvedErrorCode,
           });
           return buildJsonRpcError(
             responseId,
             MCP_JSONRPC_ERROR_CODES.INVALID_PARAMS,
             `Invalid tool arguments for "${tool.name}": ${detail}`,
             {
-              errorCode: 'INVALID_MCP_PARAMS',
+              errorCode: resolvedErrorCode,
               toolName: tool.name,
               detail,
             },
@@ -3380,6 +5059,7 @@ export function createEcbytsMcpServer(
 
   return {
     protocolVersion: MCP_PROTOCOL_VERSION,
+    supportedProtocolVersions: MCP_SUPPORTED_PROTOCOL_VERSIONS,
     serverInfo: Object.freeze({
       name: MCP_SERVER_NAME,
       version: MCP_SERVER_VERSION,
